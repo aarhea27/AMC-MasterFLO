@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { enrichAllQuestions } from '../data/blueprint';
-import { MCQ_QUESTIONS, QUESTION_PATTERNS } from '../data/questions';
+import { getCombinedBankQuestions } from '../data/expandedBank';
+import { QUESTION_PATTERNS } from '../data/questions';
 import { checkAiHealth, postAiJson } from '../lib/aiClient';
 import { getDueSrsItems } from '../lib/storage';
 import type {
@@ -250,15 +251,7 @@ export function QBankView({
 
   const allQuestions = useMemo<EnrichedMcqQuestion[]>(() => {
     const generated = Array.isArray(account.generatedQuestions) ? account.generatedQuestions : [];
-    const seen = new Set<string>();
-    const combined: McqQuestion[] = [];
-    for (const q of [...MCQ_QUESTIONS, ...generated]) {
-      if (!seen.has(q.id)) {
-        seen.add(q.id);
-        combined.push(q);
-      }
-    }
-    return enrichAllQuestions(combined);
+    return enrichAllQuestions(getCombinedBankQuestions(generated));
   }, [account.generatedQuestions]);
 
   const byId = useMemo(() => {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
+import { getCombinedBankQuestions } from '../data/expandedBank';
 import { OSCE_STATIONS } from '../data/osceStations';
-import { MCQ_QUESTIONS } from '../data/questions';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import {
   decryptStudyVault,
@@ -36,13 +36,13 @@ const OFFLINE_PACKS = [
   },
   {
     id: 'amc1-curated',
-    title: 'AMC 1 Curated QBank Pack',
-    meta: `${MCQ_QUESTIONS.length} clinician-structured MCQs with full distractor rationales · ~220 KB`,
+    title: 'AMC 1 Full QBank Pack (11 Subjects)',
+    meta: `${getCombinedBankQuestions([]).length.toLocaleString()} Australian MCQs with full distractor rationales · offline-ready`,
   },
   {
     id: 'amc2-transcripts',
     title: 'AMC 2 Station & Transcript Pack',
-    meta: `${OSCE_STATIONS.length} OSCE briefs, rubrics & 6 video-course transcripts · ~65 KB`,
+    meta: `${OSCE_STATIONS.length} OSCE briefs, rubrics & 6 video-course transcripts · offline-ready`,
   },
 ];
 

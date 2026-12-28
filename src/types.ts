@@ -39,8 +39,12 @@ export type AmcSubject =
   | 'Obstetrics & Gynaecology'
   | 'Paediatrics'
   | 'Psychiatry'
-  | 'Emergency & Critical Care'
-  | 'General Practice & Preventive Health';
+  | 'Dermatology'
+  | 'ENT'
+  | 'Ophthalmology'
+  | 'Anaesthesia'
+  | 'Pharmacology'
+  | 'Orthopaedics';
 
 export type ClinicalDomain =
   | 'Diagnosis'
@@ -158,7 +162,23 @@ export type SrsRating = 'Again' | 'Hard' | 'Good' | 'Easy';
 
 export interface FlashcardItem {
   id: string;
-  deckId: 'murtagh' | 'etg-amh' | 'rch' | 'racgp' | 'personal';
+  deckId:
+    | 'murtagh'
+    | 'etg-amh'
+    | 'rch'
+    | 'racgp'
+    | 'personal'
+    | 'medicine'
+    | 'surgery'
+    | 'obgyn'
+    | 'paediatrics'
+    | 'psychiatry'
+    | 'dermatology'
+    | 'ent'
+    | 'ophthalmology'
+    | 'anaesthesia'
+    | 'pharmacology'
+    | 'orthopaedics';
   deckTag: string;
   question: string;
   hint: string;

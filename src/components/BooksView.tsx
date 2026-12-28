@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { REFERENCE_BOOKS } from '../data/books';
 import { OSCE_STATIONS } from '../data/osceStations';
-import { MCQ_QUESTIONS, QUESTION_PATTERNS } from '../data/questions';
+import { getCombinedBankQuestions } from '../data/expandedBank';
+import { QUESTION_PATTERNS } from '../data/questions';
 import type { AccountProgress, RouteId } from '../types';
 import { ReferenceLibraryView } from './ReferenceLibraryView';
 
@@ -18,15 +19,7 @@ export function BooksView({ account, onNavigate, onOpenTrack }: BooksViewProps) 
 
   const combinedQuestions = useMemo(() => {
     const generated = Array.isArray(account.generatedQuestions) ? account.generatedQuestions : [];
-    const seen = new Set<string>();
-    const list = [];
-    for (const q of [...MCQ_QUESTIONS, ...generated]) {
-      if (!seen.has(q.id)) {
-        seen.add(q.id);
-        list.push(q);
-      }
-    }
-    return list;
+    return getCombinedBankQuestions(generated);
   }, [account.generatedQuestions]);
 
   const statsByTrack = useMemo(() => {
@@ -65,8 +58,8 @@ export function BooksView({ account, onNavigate, onOpenTrack }: BooksViewProps) 
 
   const murtaghStats = statsByTrack.murtagh ?? { curated: 0, generated: 0, attempted: 0 };
   const murtaghTotal = murtaghStats.curated + murtaghStats.generated;
-  const totalCurated = MCQ_QUESTIONS.length;
   const totalGenerated = (account.generatedQuestions ?? []).length;
+  const totalCurated = combinedQuestions.length - totalGenerated;
 
   return (
     <div className="flex flex-col gap-gutter-xl">
@@ -88,8 +81,7 @@ export function BooksView({ account, onNavigate, onOpenTrack }: BooksViewProps) 
               Reference Books QBank
             </h1>
             <p className="font-title text-body-md italic text-light-on-surface-variant max-w-prose">
-              {totalCurated} curated Australian MCQs across all 10 reference books and all 9
-              AMC question patterns{totalGenerated > 0 ? `, plus ${totalGenerated} AI-fresh saved` : ''} — with on-demand non-repeating generation inside QBank.
+              {totalCurated.toLocaleString()} live Australian MCQs across all 10 reference books, 11 AMC subjects, and 9 question patterns{totalGenerated > 0 ? `, plus ${totalGenerated} AI-fresh saved` : ''} — with on-demand non-repeating generation inside QBank.
             </p>
           </div>
 

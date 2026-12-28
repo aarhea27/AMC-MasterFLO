@@ -7,10 +7,10 @@ import {
   validateImportBatch,
   VERIFIED_AMC_EXAM_FACTS,
 } from '../data/blueprint';
+import { getCombinedBankQuestions } from '../data/expandedBank';
 import { FLASHCARDS } from '../data/flashcards';
-import { MOCK_EXAMS } from '../data/mocks';
+import { MOCK_EXAMS, SUBJECT_MOCK_EXAMS } from '../data/mocks';
 import { OSCE_STATIONS } from '../data/osceStations';
-import { MCQ_QUESTIONS } from '../data/questions';
 import type { AccountProgress, RouteId } from '../types';
 
 interface ProjectDetailsViewProps {
@@ -53,15 +53,7 @@ export function ProjectDetailsView({ account, onNavigate }: ProjectDetailsViewPr
 
   const liveCountsBySubject = useMemo(() => {
     const generated = account?.generatedQuestions ?? [];
-    const seen = new Set<string>();
-    const all = [];
-    for (const q of [...MCQ_QUESTIONS, ...generated]) {
-      if (!seen.has(q.id)) {
-        seen.add(q.id);
-        all.push(q);
-      }
-    }
-    const enriched = enrichAllQuestions(all);
+    const enriched = enrichAllQuestions(getCombinedBankQuestions(generated));
     const map: Record<string, number> = {};
     for (const q of enriched) {
       map[q.subject] = (map[q.subject] ?? 0) + 1;
@@ -137,14 +129,14 @@ export function ProjectDetailsView({ account, onNavigate }: ProjectDetailsViewPr
         <div className="flex flex-wrap items-end justify-between gap-gutter-sm">
           <div>
             <h2 className="font-title text-title-lg text-light-on-surface">
-              Content Blueprint Map (6,000 Launch Target + 10% Reserve)
+              11-Subject Content Blueprint Map ({AMC_BLUEPRINT_TARGET_TOTAL.toLocaleString()} Target + 10% Reserve)
             </h2>
             <p className="font-body text-body-sm text-light-on-surface-variant max-w-prose">
-              Showing live published count honestly alongside the official 6,000-item target and 600-item replacement reserve ({AMC_BLUEPRINT_TARGET_TOTAL + AMC_RESERVE_TARGET_TOTAL} total capacity). Unreviewed drafts never appear in QBank.
+              Showing live counts across all 11 subjects alongside target capacity ({(AMC_BLUEPRINT_TARGET_TOTAL + AMC_RESERVE_TARGET_TOTAL).toLocaleString()} including replacement reserve). Expanded drill items carry guideline provenance and can be upgraded with externally reviewed JSON batches below.
             </p>
           </div>
           <span className="font-mono text-mono-sm text-light-primary tabular-nums">
-            Live: {liveCountsBySubject.total} MCQs · {OSCE_STATIONS.length} OSCE · {FLASHCARDS.length} Cards · {MOCK_EXAMS.length} Mock Specs
+            Live: {liveCountsBySubject.total.toLocaleString()} MCQs · {OSCE_STATIONS.length} OSCE · {FLASHCARDS.length} Cards · {MOCK_EXAMS.length + SUBJECT_MOCK_EXAMS.length} Mocks ({SUBJECT_MOCK_EXAMS.length} subject + {MOCK_EXAMS.length} mixed)
           </span>
         </div>
 

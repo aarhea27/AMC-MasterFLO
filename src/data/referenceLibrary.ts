@@ -162,7 +162,7 @@ export const GUIDELINE_SUMMARIES: GuidelineSummaryEntry[] = [
   {
     id: 'gs-murtagh',
     title: 'Murtagh 5-Question Safe Diagnostic Strategy',
-    subject: 'General Practice & Preventive Health',
+    subject: 'Medicine',
     edition: "John Murtagh's GP, 9th Edition",
     year: 2025,
     summary: 'Structured clinical safety net used heavily in AMC 1 and AMC 2 consultations to rule out life-threatening pathology and hidden agendas.',
@@ -177,7 +177,7 @@ export const GUIDELINE_SUMMARIES: GuidelineSummaryEntry[] = [
   {
     id: 'gs-redbook',
     title: 'RACGP Red Book — Australian Cancer Screening Intervals',
-    subject: 'General Practice & Preventive Health',
+    subject: 'Medicine',
     edition: '10th Edition',
     year: 2024,
     summary: 'Routine asymptomatic population screening recommendations across Australia.',
@@ -208,7 +208,7 @@ export const GUIDELINE_SUMMARIES: GuidelineSummaryEntry[] = [
   {
     id: 'gs-acs',
     title: 'Acute Coronary Syndrome & Chest Pain Triage',
-    subject: 'Emergency & Critical Care',
+    subject: 'Medicine',
     edition: 'CSANZ / National Heart Foundation',
     year: 2025,
     summary: 'Immediate 12-lead ECG within 10 minutes of arrival, aspirin 300 mg orally (chewed), GTN if no contraindication, serial hs-troponin pathway, and urgent reperfusion for STEMI (primary PCI <90 min or fibrinolysis if transfer >120 min).',

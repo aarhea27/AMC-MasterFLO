@@ -1,9 +1,10 @@
 import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { AMC_BLUEPRINT_SPECS } from '../data/blueprint';
 import { VERIFIED_AMC_EXAM_FACTS } from '../data/blueprint';
 import { AMC2_VIDEO_COURSE } from '../data/mocks';
 import { OSCE_STATIONS } from '../data/osceStations';
 import { checkAiHealth, postAiJson } from '../lib/aiClient';
-import type { AccountProgress, OsceMessage, RouteId } from '../types';
+import type { AccountProgress, AmcSubject, OsceMessage, RouteId } from '../types';
 
 interface OsceViewProps {
   account: AccountProgress;
@@ -43,8 +44,42 @@ export function OsceView({
   onRateStation,
 }: OsceViewProps) {
   const [activeTab, setActiveTab] = useState<OsceTab>('practice');
+  const [disciplineFilter, setDisciplineFilter] = useState<'all' | AmcSubject>('all');
+  const [libraryQuery, setLibraryQuery] = useState('');
   const [stationIndex, setStationIndex] = useState(0);
   const station = OSCE_STATIONS[stationIndex];
+
+  const disciplineOptions = useMemo(() => {
+    const counts = new Map<AmcSubject, number>();
+    for (const s of OSCE_STATIONS) {
+      if (s.discipline) {
+        counts.set(s.discipline, (counts.get(s.discipline) ?? 0) + 1);
+      }
+    }
+    return AMC_BLUEPRINT_SPECS.map((spec) => ({
+      subject: spec.subject,
+      shortLabel: spec.shortLabel,
+      count: counts.get(spec.subject) ?? 0,
+    })).filter((opt) => opt.count > 0);
+  }, []);
+
+  const filteredStationsWithIdx = useMemo(() => {
+    const q = libraryQuery.trim().toLowerCase();
+    return OSCE_STATIONS.map((s, idx) => ({ station: s, idx })).filter(({ station: s }) => {
+      if (disciplineFilter !== 'all' && s.discipline !== disciplineFilter) return false;
+      if (q) {
+        const hay = `${s.title} ${s.subtitle} ${s.brief} ${s.patientName} ${s.discipline ?? ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [disciplineFilter, libraryQuery]);
+
+  const practiceSelectList = useMemo(() => {
+    return OSCE_STATIONS.map((s, idx) => ({ station: s, idx })).filter(
+      ({ station: s }) => disciplineFilter === 'all' || s.discipline === disciplineFilter
+    );
+  }, [disciplineFilter]);
 
   const [phase, setPhase] = useState<'reading' | 'assess'>('reading');
   const [remaining, setRemaining] = useState(120);
@@ -296,19 +331,19 @@ export function OsceView({
             <span>Back to Dashboard</span>
           </button>
 
-          <div className="inline-flex p-1 rounded border border-light-outline-variant bg-light-surface-container-low">
+          <div className="grid grid-cols-3 p-1 rounded border border-light-outline-variant bg-light-surface-container-low w-full sm:w-auto">
             {(
               [
-                { id: 'practice', label: 'Station Practice' },
-                { id: 'course', label: 'Video Skill Course (6)' },
-                { id: 'library', label: `Station Library (${OSCE_STATIONS.length})` },
+                { id: 'practice', label: 'Practice' },
+                { id: 'course', label: 'Course (6)' },
+                { id: 'library', label: `Library (${OSCE_STATIONS.length})` },
               ] as const
             ).map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`px-3 py-1.5 rounded-sm font-label text-label-sm whitespace-nowrap ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-sm font-label text-label-sm whitespace-nowrap text-center ${
                   activeTab === tab.id
                     ? 'bg-light-surface-container-lowest text-light-primary shadow-xs'
                     : 'text-light-on-surface-variant'
@@ -426,77 +461,168 @@ export function OsceView({
 
       {activeTab === 'library' && (
         <section className="flex flex-col gap-gutter-md" aria-label="OSCE Station Library">
-          <div className="flex flex-col gap-1">
-            <h1 className="font-headline text-headline-lg text-light-on-surface">
-              OSCE Station Library
-            </h1>
-            <p className="font-body text-body-md text-light-on-surface-variant">
-              {OSCE_STATIONS.length} interactive Australian simulated-patient stations currently live, with self-assessment rubrics and peer feedback sheets.
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md">
+            <div className="flex flex-col gap-1">
+              <h1 className="font-headline text-headline-lg text-light-on-surface">
+                OSCE Station Library ({OSCE_STATIONS.length})
+              </h1>
+              <p className="font-body text-body-md text-light-on-surface-variant">
+                Filter across all 11 AMC disciplines, self-assess with structured rubrics, and track 1–7 global ratings.
+              </p>
+            </div>
+            <label className="w-full sm:w-64">
+              <span className="sr-only">Search stations</span>
+              <input
+                type="search"
+                value={libraryQuery}
+                onChange={(e) => setLibraryQuery(e.target.value)}
+                placeholder="Search case, patient, skill..."
+                className="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-sm text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-secondary focus:outline-none"
+              />
+            </label>
+          </div>
+
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+            <button
+              type="button"
+              onClick={() => setDisciplineFilter('all')}
+              className={`shrink-0 px-3 py-1.5 rounded-full border font-label text-label-sm whitespace-nowrap ${
+                disciplineFilter === 'all'
+                  ? 'bg-light-primary border-light-primary text-light-on-primary'
+                  : 'bg-light-surface-container-lowest border-light-outline-variant text-light-on-surface-variant'
+              }`}
+            >
+              All ({OSCE_STATIONS.length})
+            </button>
+            {disciplineOptions.map((opt) => (
+              <button
+                key={opt.subject}
+                type="button"
+                onClick={() => setDisciplineFilter(opt.subject)}
+                className={`shrink-0 px-3 py-1.5 rounded-full border font-label text-label-sm whitespace-nowrap ${
+                  disciplineFilter === opt.subject
+                    ? 'bg-light-primary border-light-primary text-light-on-primary'
+                    : 'bg-light-surface-container-lowest border-light-outline-variant text-light-on-surface-variant'
+                }`}
+              >
+                {opt.shortLabel} ({opt.count})
+              </button>
+            ))}
+          </div>
+
+          {filteredStationsWithIdx.length === 0 ? (
+            <p className="font-body text-body-md italic text-light-on-surface-variant py-gutter-lg">
+              No stations match your filter. Try clearing the search box or switching to All disciplines.
             </p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-            {OSCE_STATIONS.map((s, idx) => {
-              const done = account.completedStationIds.includes(s.id);
-              const rating = account.stationRatings?.[s.id];
-              return (
-                <article
-                  key={s.id}
-                  className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md"
-                >
-                  <div className="flex flex-col gap-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-label text-label-sm text-light-secondary">
-                        Station {s.stationNumber} · {s.typeLabel}
-                      </span>
-                      <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
-                        {rating ? `Global ${rating.globalScore}/7` : done ? 'Completed' : 'Not rated'}
-                      </span>
-                    </div>
-                    <h2 className="font-title text-title-md text-light-on-surface">{s.title}</h2>
-                    <p className="font-body text-body-sm text-light-on-surface-variant">{s.subtitle}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => selectStation(idx)}
-                    className="inline-flex items-center justify-center gap-1 px-gutter-md py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container w-fit"
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+              {filteredStationsWithIdx.map(({ station: s, idx }) => {
+                const done = account.completedStationIds.includes(s.id);
+                const rating = account.stationRatings?.[s.id];
+                return (
+                  <article
+                    key={s.id}
+                    className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-md"
                   >
-                    <span>Open Station</span>
-                    <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                      arrow_forward
-                    </span>
-                  </button>
-                </article>
-              );
-            })}
-          </div>
+                    <div className="flex flex-col gap-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-label text-label-sm text-light-secondary">
+                          Station {s.stationNumber}{s.discipline ? ` · ${s.discipline}` : ''}
+                        </span>
+                        <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums shrink-0">
+                          {rating ? `${rating.globalScore}/7` : done ? 'Done' : 'New'}
+                        </span>
+                      </div>
+                      <h2 className="font-title text-title-md text-light-on-surface leading-snug">{s.title}</h2>
+                      <p className="font-body text-body-sm text-light-on-surface-variant line-clamp-2">{s.brief}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => selectStation(idx)}
+                      className="inline-flex items-center justify-center gap-1 px-gutter-md py-2 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container w-full sm:w-fit"
+                    >
+                      <span>Open Station</span>
+                      <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                        arrow_forward
+                      </span>
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </section>
       )}
 
       {activeTab === 'practice' && (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-            <div className="flex flex-wrap items-center gap-1 p-0.5 rounded border border-light-outline-variant bg-light-surface-container-lowest">
-              {OSCE_STATIONS.map((s, idx) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => selectStation(idx)}
-                  className={`px-2.5 py-1 rounded-sm font-label text-label-sm transition-colors duration-state-change whitespace-nowrap ${
-                    idx === stationIndex
-                      ? 'bg-light-secondary-container text-light-on-secondary-container'
-                      : 'text-light-on-surface-variant hover:bg-light-surface-container-low'
-                  }`}
-                >
-                  Station {s.stationNumber}
-                </button>
-              ))}
+          <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-3 flex flex-col md:flex-row md:items-center justify-between gap-gutter-sm">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 min-w-0">
+              <label className="sr-only" htmlFor="osce-discipline-select">Filter by discipline</label>
+              <select
+                id="osce-discipline-select"
+                value={disciplineFilter}
+                onChange={(e) => {
+                  const nextFilter = e.target.value as 'all' | AmcSubject;
+                  setDisciplineFilter(nextFilter);
+                  const firstMatch = OSCE_STATIONS.findIndex(
+                    (s) => nextFilter === 'all' || s.discipline === nextFilter
+                  );
+                  if (firstMatch >= 0 && firstMatch !== stationIndex) {
+                    selectStation(firstMatch);
+                  }
+                }}
+                className="rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-2 font-label text-label-sm text-light-on-surface shrink-0"
+              >
+                <option value="all">All Disciplines ({OSCE_STATIONS.length})</option>
+                {disciplineOptions.map((opt) => (
+                  <option key={opt.subject} value={opt.subject}>
+                    {opt.shortLabel} ({opt.count})
+                  </option>
+                ))}
+              </select>
+
+              <label className="sr-only" htmlFor="osce-station-select">Select station</label>
+              <select
+                id="osce-station-select"
+                value={stationIndex}
+                onChange={(e) => selectStation(Number(e.target.value))}
+                className="flex-1 min-w-0 rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-sm text-light-on-surface"
+              >
+                {practiceSelectList.map(({ station: s, idx }) => (
+                  <option key={s.id} value={idx}>
+                    Station {s.stationNumber}: {s.title}
+                    {account.completedStationIds.includes(s.id) ? ' ✓' : ''}
+                  </option>
+                ))}
+              </select>
             </div>
-            {savedStationRating && (
-              <span className="font-mono text-mono-sm text-light-secondary tabular-nums">
-                Last self-rating: {savedStationRating.globalScore}/7 ({savedStationRating.checkedCount}/{savedStationRating.totalCount} checklist)
+
+            <div className="flex items-center justify-between md:justify-end gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => selectStation((stationIndex - 1 + OSCE_STATIONS.length) % OSCE_STATIONS.length)}
+                className="px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-low font-label text-label-sm text-light-on-surface hover:bg-light-surface-container"
+              >
+                Prev
+              </button>
+              <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+                {stationIndex + 1} / {OSCE_STATIONS.length}
               </span>
-            )}
+              <button
+                type="button"
+                onClick={() => selectStation((stationIndex + 1) % OSCE_STATIONS.length)}
+                className="px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface-container-low font-label text-label-sm text-light-on-surface hover:bg-light-surface-container"
+              >
+                Next
+              </button>
+            </div>
           </div>
+          {savedStationRating && (
+            <span className="font-mono text-mono-sm text-light-secondary tabular-nums">
+              Last self-rating: {savedStationRating.globalScore}/7 ({savedStationRating.checkedCount}/{savedStationRating.totalCount} checklist)
+            </span>
+          )}
 
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-md">
             <div className="flex flex-col gap-gutter-xs">

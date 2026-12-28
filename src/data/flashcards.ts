@@ -1,4 +1,5 @@
 import type { FlashcardDeck, FlashcardItem } from '../types';
+import { getExpandedFlashcards, SUBJECT_FLASHCARD_DECKS } from './expandedFlashcards';
 
 export const FLASHCARD_DECKS: FlashcardDeck[] = [
   {
@@ -29,9 +30,10 @@ export const FLASHCARD_DECKS: FlashcardDeck[] = [
     title: 'Preventive Screening Intervals',
     description: 'Cervical, bowel, breast, and cardiovascular risk screening ages.',
   },
+  ...SUBJECT_FLASHCARD_DECKS,
 ];
 
-export const FLASHCARDS: FlashcardItem[] = [
+const CORE_FLASHCARDS: FlashcardItem[] = [
   {
     id: 'fc-murtagh-1',
     deckId: 'murtagh',
@@ -273,3 +275,5 @@ export const FLASHCARDS: FlashcardItem[] = [
       'Minimal-trauma fracture at any age, or routine consideration for adults aged ≥70 years (earlier if corticosteroids, premature menopause, or strong risk factors).',
   },
 ];
+
+export const FLASHCARDS: FlashcardItem[] = [...CORE_FLASHCARDS, ...getExpandedFlashcards()];

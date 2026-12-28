@@ -1,4 +1,5 @@
 import type { AmcSubject, ClinicalDomain } from '../types';
+import { AMC_BLUEPRINT_SPECS } from './blueprint';
 
 export interface PresetComboSpec {
   id: string;
@@ -17,6 +18,7 @@ export interface MockExamSpec {
   title: string;
   subtitle: string;
   isHalfMock?: boolean;
+  subject?: AmcSubject;
   targetQuestions: number;
   durationMinutes: number;
   seed: string;
@@ -37,95 +39,121 @@ export interface Amc2VideoCourseModule {
 
 export const PRESET_COMBOS: PresetComboSpec[] = [
   {
+    id: 'preset-mixed-all-11',
+    title: 'All 11 Subjects Mixed Bag',
+    subtitle: 'Medicine, Surgery, Obgyn, Pedia, Psyche, Derma, ENT, Optha, Anesthesia, Pharma & Ortho',
+    questionCount: 40,
+    durationMinutes: 56,
+  },
+  {
     id: 'preset-acute',
-    title: 'Acute Presentations',
-    subtitle: 'Emergency, Surgery & acute Medicine rapid triage',
-    questionCount: 20,
-    durationMinutes: 28,
-    subjects: ['Emergency & Critical Care', 'Surgery', 'Medicine'],
+    title: 'Acute & Emergency Presentations',
+    subtitle: 'Medicine, Surgery, Anaesthesia & Ortho high-yield triage',
+    questionCount: 25,
+    durationMinutes: 35,
+    subjects: ['Medicine', 'Surgery', 'Anaesthesia', 'Orthopaedics'],
     highYieldOnly: true,
   },
   {
     id: 'preset-prescribing',
-    title: 'Prescribing Essentials',
-    subtitle: 'eTG first-line dosing, AMH cautions & PBS rules',
-    questionCount: 15,
-    durationMinutes: 21,
-    domains: ['Prescribing'],
+    title: 'Pharmacology & Prescribing Essentials',
+    subtitle: 'eTG first-line dosing, AMH cautions, toxicology & PBS rules',
+    questionCount: 20,
+    durationMinutes: 28,
+    subjects: ['Pharmacology'],
   },
   {
-    id: 'preset-ethics',
-    title: 'Ethics & Professional Practice',
-    subtitle: 'Consent, confidentiality, mandatory reporting & law',
-    questionCount: 10,
-    durationMinutes: 14,
-    domains: ['Ethics & Professional Practice', 'Population Health & Screening'],
+    id: 'preset-sensory-skin',
+    title: 'Derma + ENT + Ophthalmology Mix',
+    subtitle: 'Skin emergencies, sudden hearing loss & acute red eye',
+    questionCount: 25,
+    durationMinutes: 35,
+    subjects: ['Dermatology', 'ENT', 'Ophthalmology'],
   },
   {
     id: 'preset-womens-child',
-    title: "Women's & Child Health",
+    title: "Women's & Child Health (Obgyn + Pedia)",
     subtitle: 'RANZCOG obstetrics/gynaecology + RCH paediatrics',
-    questionCount: 20,
-    durationMinutes: 28,
+    questionCount: 25,
+    durationMinutes: 35,
     subjects: ['Obstetrics & Gynaecology', 'Paediatrics'],
   },
   {
     id: 'preset-med-psych',
     title: 'Core Medicine + Psychiatry',
-    subtitle: 'Chronic disease, diagnostics & Mental Health Act',
-    questionCount: 20,
-    durationMinutes: 28,
+    subtitle: 'Chronic disease, acute admissions & Mental Health Act',
+    questionCount: 25,
+    durationMinutes: 35,
     subjects: ['Medicine', 'Psychiatry'],
-  },
-  {
-    id: 'preset-gp-redflags',
-    title: 'GP Red Flags & Screening',
-    subtitle: 'Murtagh Safe Diagnostic Strategy & RACGP Red Book',
-    questionCount: 15,
-    durationMinutes: 21,
-    subjects: ['General Practice & Preventive Health'],
   },
 ];
 
 const MOCK_FOCUS_LABELS = [
-  'Balanced AMC Blueprint Mix',
-  'Acute & Emergency Emphasis',
+  'All 11 Subjects — Balanced Mixed Bag',
+  'Acute & Resuscitation Emphasis',
   'Primary Care & Murtagh Mix',
   'Hospital RMO Ward Scenarios',
-  'Prescribing & Safety Netting',
+  'Pharmacology & Prescribing Focus',
   'Women & Child Health Weighting',
   'Psychiatry & Medicolegal Cases',
-  'Investigation & ECG Focus',
-  'Diagnostic Formulation Mix',
-  'Preventive Screening & Red Book',
+  'Derma, ENT & Ophthalmology Focus',
+  'Orthopaedics & Trauma Emphasis',
+  'Anaesthesia & Critical Care Mix',
 ];
 
-/** 30 unique blueprint-weighted full mock exam definitions (150 Q / 210 min verified target). */
+/** 30 unique mixed-bag full mock exam definitions (150 Q / 210 min across ALL 11 subjects). */
 export const MOCK_EXAMS: MockExamSpec[] = Array.from({ length: 30 }, (_, idx) => {
   const num = idx + 1;
   const focus = MOCK_FOCUS_LABELS[idx % MOCK_FOCUS_LABELS.length];
   return {
     id: `mock-full-${String(num).padStart(2, '0')}`,
     number: num,
-    title: `AMC 1 Full Mock ${num}`,
-    subtitle: `${focus} · Blueprint-weighted`,
+    title: `Mixed Bag Full Mock ${num}`,
+    subtitle: `${focus} · All 11 subjects`,
     targetQuestions: 150,
     durationMinutes: 210,
-    seed: `amc1-mock-seed-v1-${num}`,
+    seed: `amc1-mock-seed-v2-${num}`,
     focusLabel: focus,
   };
 });
 
+/** 5 unique subject-wise mock exams for EACH of the 11 subjects (55 total subject mocks). */
+export const SUBJECT_MOCK_EXAMS: MockExamSpec[] = AMC_BLUEPRINT_SPECS.flatMap((spec) => {
+  const slug = spec.shortLabel.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const mockFocuses = [
+    'Core Essentials & Diagnosis',
+    'Acute Triage & Red Flags',
+    'Management & First-Line Therapy',
+    'Investigations & Workup',
+    'Mixed High-Yield Exam Drill',
+  ];
+  return mockFocuses.map((focus, idx) => ({
+    id: `mock-subj-${slug}-${idx + 1}`,
+    number: idx + 1,
+    subject: spec.subject,
+    title: `${spec.shortLabel} Mock ${idx + 1}`,
+    subtitle: `${focus} · 50 Q / 70 min`,
+    targetQuestions: 50,
+    durationMinutes: 70,
+    seed: `amc1-subj-${slug}-${idx + 1}`,
+    focusLabel: focus,
+  }));
+});
+
+export function getMocksForSubject(subject: AmcSubject): MockExamSpec[] {
+  return SUBJECT_MOCK_EXAMS.filter((m) => m.subject === subject);
+}
+
 export const HALF_MOCK_SPEC: MockExamSpec = {
   id: 'mock-half-01',
   number: 0,
-  title: 'AMC 1 Half Mock (Proportional)',
-  subtitle: '75 questions · 105 minutes (proportional to 150 Q / 210 min)',
+  title: 'AMC 1 Mixed Bag Half Mock',
+  subtitle: '75 questions · 105 minutes across all 11 subjects',
   isHalfMock: true,
   targetQuestions: 75,
   durationMinutes: 105,
-  seed: 'amc1-half-mock-v1',
-  focusLabel: 'Proportional Blueprint Sample',
+  seed: 'amc1-half-mock-v2',
+  focusLabel: 'Proportional 11-Subject Sample',
 };
 
 export const AMC2_VIDEO_COURSE: Amc2VideoCourseModule[] = [

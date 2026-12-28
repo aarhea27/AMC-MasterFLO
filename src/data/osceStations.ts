@@ -1,6 +1,7 @@
-import type { OsceStation } from '../types';
+import type { AmcSubject, OsceStation } from '../types';
+import { EXPANDED_OSCE_STATIONS } from './expandedOsceStations';
 
-export const OSCE_STATIONS: OsceStation[] = [
+const CORE_OSCE_STATIONS: OsceStation[] = [
   {
     id: 'station-1-cocp-migraine',
     stationNumber: 1,
@@ -210,3 +211,24 @@ Hidden clinical facts to reveal ONLY when asked:
 - Ideas/concerns: Surprised and a bit ashamed; worried he’ll have to inject insulin straight away and lose his driving licence or eat "boring hospital food". Responds well to clear, reassuring partnership and small achievable goals.`,
   },
 ];
+
+const CORE_DISCIPLINES: AmcSubject[] = [
+  'Obstetrics & Gynaecology',
+  'Medicine',
+  'Paediatrics',
+  'Psychiatry',
+  'Obstetrics & Gynaecology',
+  'Surgery',
+  'Medicine',
+];
+
+export const OSCE_STATIONS: OsceStation[] = [
+  ...CORE_OSCE_STATIONS.map((s, idx) => ({
+    ...s,
+    discipline: s.discipline ?? CORE_DISCIPLINES[idx] ?? 'Medicine',
+    title: s.title.replace('7 live practice stations', '36 live practice stations').replace('of 7', 'of 36'),
+    subtitle: s.subtitle.replace('7 live practice stations', '36 live practice stations'),
+  })),
+  ...EXPANDED_OSCE_STATIONS,
+];
+

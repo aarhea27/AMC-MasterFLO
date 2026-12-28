@@ -1,11 +1,18 @@
 import { useMemo, useState } from 'react';
 import {
+  AMC_BLUEPRINT_SPECS,
   buildBlueprintHierarchy,
   enrichAllQuestions,
   VERIFIED_AMC_EXAM_FACTS,
 } from '../data/blueprint';
-import { HALF_MOCK_SPEC, MOCK_EXAMS, PRESET_COMBOS } from '../data/mocks';
-import { MCQ_QUESTIONS } from '../data/questions';
+import { getCombinedBankQuestions } from '../data/expandedBank';
+import {
+  getMocksForSubject,
+  HALF_MOCK_SPEC,
+  MOCK_EXAMS,
+  PRESET_COMBOS,
+  SUBJECT_MOCK_EXAMS,
+} from '../data/mocks';
 import type {
   AccountProgress,
   AmcSubject,
@@ -20,16 +27,21 @@ interface PracticeHubViewProps {
   onLaunchSession: (config: QBankLaunchConfig) => void;
 }
 
-type HubTab = 'hierarchy' | 'combos' | 'mocks';
+type HubTab = 'subjects' | 'combos' | 'mocks';
+type MockCategory = 'mixed' | 'subject';
 
-function ProgressRing({ pct, label }: { pct: number; label: string }) {
+function ProgressRing({ pct, label, size = 48 }: { pct: number; label: string; size?: number }) {
   const clamped = Math.max(0, Math.min(100, pct));
   const r = 18;
   const circ = 2 * Math.PI * r;
   const dash = circ * (1 - clamped / 100);
   return (
-    <div className="relative w-12 h-12 shrink-0 flex items-center justify-center" aria-label={`${label}: ${clamped}%`}>
-      <svg className="w-12 h-12 -rotate-90" viewBox="0 0 44 44" aria-hidden="true">
+    <div
+      className="relative shrink-0 flex items-center justify-center"
+      style={{ width: size, height: size }}
+      aria-label={`${label}: ${clamped}%`}
+    >
+      <svg className="w-full h-full -rotate-90" viewBox="0 0 44 44" aria-hidden="true">
         <circle
           cx="22"
           cy="22"
@@ -64,86 +76,143 @@ export function PracticeHubView({
   onNavigate,
   onLaunchSession,
 }: PracticeHubViewProps) {
-  const [tab, setTab] = useState<HubTab>('hierarchy');
-  const [expandedSubject, setExpandedSubject] = useState<AmcSubject | null>('Medicine');
+  const [tab, setTab] = useState<HubTab>('subjects');
+  const [activeSubjectDetail, setActiveSubjectDetail] = useState<AmcSubject | null>(null);
   const [expandedTopic, setExpandedTopic] = useState<string | null>(null);
   const [search, setSearch] = useState('');
 
   // Custom Combo Builder state
-  const [selectedSubjects, setSelectedSubjects] = useState<AmcSubject[]>(['Medicine', 'Surgery']);
+  const [selectedSubjects, setSelectedSubjects] = useState<AmcSubject[]>([
+    'Medicine',
+    'Surgery',
+    'Obstetrics & Gynaecology',
+  ]);
   const [comboCount, setComboCount] = useState<number>(20);
   const [comboMode, setComboMode] = useState<'tutor' | 'exam' | 'cat'>('exam');
   const [comboStatus, setComboStatus] = useState<'all' | 'unseen' | 'incorrect' | 'flagged'>('unseen');
   const [comboDifficulty, setComboDifficulty] = useState<'all' | QuestionDifficulty>('all');
   const [comboDurationMin, setComboDurationMin] = useState<number>(28);
 
-  // Mock settings
+  // Mock Exam filters
   const [mockMode, setMockMode] = useState<'cat' | 'review'>('cat');
+  const [mockCategory, setMockCategory] = useState<MockCategory>('subject');
+  const [mockSubjectFilter, setMockSubjectFilter] = useState<'ALL' | AmcSubject>('ALL');
 
   const allEnriched = useMemo(() => {
-    const generated = Array.isArray(account.generatedQuestions) ? account.generatedQuestions : [];
-    const seen = new Set<string>();
-    const merged = [];
-    for (const q of [...MCQ_QUESTIONS, ...generated]) {
-      if (!seen.has(q.id)) {
-        seen.add(q.id);
-        merged.push(q);
-      }
-    }
-    return enrichAllQuestions(merged);
+    const combined = getCombinedBankQuestions(account.generatedQuestions ?? []);
+    return enrichAllQuestions(combined);
   }, [account.generatedQuestions]);
 
   const hierarchy = useMemo(() => buildBlueprintHierarchy(allEnriched), [allEnriched]);
 
-  const filteredHierarchy = useMemo(() => {
+  const filteredSubjects = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return hierarchy;
-    return hierarchy
-      .map((s) => {
-        const subjectMatches = s.subject.toLowerCase().includes(q);
-        const matchingTopics = s.topics.filter(
-          (t) =>
-            subjectMatches ||
-            t.topic.toLowerCase().includes(q) ||
-            t.subtopics.some((sub) => sub.subtopic.toLowerCase().includes(q)) ||
-            t.guidelines.some((g) => g.toLowerCase().includes(q))
-        );
-        if (!subjectMatches && matchingTopics.length === 0) return null;
-        return { ...s, topics: matchingTopics };
-      })
-      .filter((s): s is NonNullable<typeof s> => Boolean(s));
+    return hierarchy.filter(
+      (s) =>
+        s.subject.toLowerCase().includes(q) ||
+        s.shortLabel.toLowerCase().includes(q) ||
+        s.topics.some((t) => t.topic.toLowerCase().includes(q)) ||
+        s.keyGuidelines.some((g) => g.toLowerCase().includes(q))
+    );
   }, [hierarchy, search]);
 
+  const activeSubjectNode = useMemo(
+    () => (activeSubjectDetail ? hierarchy.find((n) => n.subject === activeSubjectDetail) ?? null : null),
+    [activeSubjectDetail, hierarchy]
+  );
+
   const weakestTopicIds = useMemo(() => {
-    const stats = allEnriched.reduce<Map<string, { attempted: number; correct: number; ids: string[] }>>(
-      (acc, q) => {
-        const entry = acc.get(q.topic) ?? { attempted: 0, correct: 0, ids: [] };
-        entry.ids.push(q.id);
-        const ans = account.answeredMap[q.id];
-        if (ans) {
-          entry.attempted += 1;
-          if (ans.correct) entry.correct += 1;
-        }
-        acc.set(q.topic, entry);
-        return acc;
-      },
-      new Map()
-    );
-    return Array.from(stats.entries())
-      .map(([topic, data]) => ({
-        topic,
+    const stats = new Map<string, { attempted: number; correct: number; ids: string[] }>();
+    for (const q of allEnriched) {
+      let entry = stats.get(q.topic);
+      if (!entry) {
+        entry = { attempted: 0, correct: 0, ids: [] };
+        stats.set(q.topic, entry);
+      }
+      if (entry.ids.length < 30) entry.ids.push(q.id);
+      const ans = account.answeredMap[q.id];
+      if (ans) {
+        entry.attempted += 1;
+        if (ans.correct) entry.correct += 1;
+      }
+    }
+    return Array.from(stats.values())
+      .map((data) => ({
         accuracy: data.attempted > 0 ? data.correct / data.attempted : 0.5,
-        attempted: data.attempted,
         ids: data.ids,
       }))
       .sort((a, b) => a.accuracy - b.accuracy)
       .slice(0, 3)
-      .flatMap((t) => t.ids);
+      .flatMap((t) => t.ids)
+      .slice(0, 30);
   }, [allEnriched, account.answeredMap]);
 
-  const toggleComboSubject = (subject: AmcSubject) => {
-    setSelectedSubjects((prev) =>
-      prev.includes(subject) ? prev.filter((s) => s !== subject) : [...prev, subject]
+  const completedMockIds = useMemo(
+    () => new Set((account.mockHistory ?? []).map((m) => m.mockId)),
+    [account.mockHistory]
+  );
+
+  const launchSeededMock = (
+    mockId: string,
+    title: string,
+    targetQuestions: number,
+    durationMinutes: number,
+    subjectFilter?: AmcSubject
+  ) => {
+    const basePool = subjectFilter
+      ? allEnriched.filter((q) => q.subject === subjectFilter)
+      : allEnriched;
+
+    let seed = 0;
+    for (let i = 0; i < mockId.length; i++) {
+      seed = (Math.imul(seed, 31) + mockId.charCodeAt(i)) >>> 0;
+    }
+
+    // For Mixed Bag mocks, sample proportionally across ALL 11 subjects!
+    let chosen: typeof allEnriched = [];
+    if (!subjectFilter) {
+      const perSubject = Math.max(1, Math.ceil(targetQuestions / AMC_BLUEPRINT_SPECS.length));
+      for (const spec of AMC_BLUEPRINT_SPECS) {
+        const subPool = basePool.filter((q) => q.subject === spec.subject);
+        const start = seed % Math.max(1, subPool.length);
+        const slice: typeof allEnriched = [];
+        for (let k = 0; k < Math.min(perSubject, subPool.length); k++) {
+          slice.push(subPool[(start + k * 7) % subPool.length]);
+        }
+        chosen.push(...slice);
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      }
+      chosen = chosen.slice(0, targetQuestions);
+    } else {
+      const start = seed % Math.max(1, basePool.length);
+      for (let k = 0; k < Math.min(targetQuestions, basePool.length); k++) {
+        chosen.push(basePool[(start + k * 5) % basePool.length]);
+      }
+    }
+
+    const proportionalDurationSec = Math.round(
+      chosen.length * VERIFIED_AMC_EXAM_FACTS.amc1.secondsPerQuestion
+    );
+    onLaunchSession({
+      id: `mock-run-${mockId}-${Date.now()}`,
+      title,
+      mockId,
+      subjectFilters: subjectFilter ? [subjectFilter] : undefined,
+      questionIds: chosen.map((q) => q.id),
+      questionCount: chosen.length,
+      durationSec: chosen.length === targetQuestions ? durationMinutes * 60 : proportionalDurationSec,
+      mode: mockMode === 'cat' ? 'cat' : 'exam',
+      autoStartExam: true,
+    });
+  };
+
+  const launchMixedBagQuick = () => {
+    launchSeededMock(
+      `mixed-bag-live-${Date.now()}`,
+      'Mixed Bag — All 11 Subjects (40 Q)',
+      40,
+      56
     );
   };
 
@@ -165,7 +234,7 @@ export function PracticeHubView({
     const chosen = fallbackPool.slice(0, comboCount);
     onLaunchSession({
       id: `combo-custom-${Date.now()}`,
-      title: `Custom Combo — ${activeSubjects ? activeSubjects.join(' + ') : 'All Subjects'}`,
+      title: `Custom Combo — ${activeSubjects ? `${activeSubjects.length} Subject(s)` : 'All 11 Subjects'}`,
       subjectFilters: activeSubjects,
       questionIds: chosen.map((q) => q.id),
       questionCount: chosen.length,
@@ -177,49 +246,289 @@ export function PracticeHubView({
     });
   };
 
-  const handleLaunchMock = (mockId: string, title: string, targetQuestions: number, durationMinutes: number) => {
-    // Deterministic seeded order per mock so each mock produces a distinct blueprint-weighted sequence
-    let seed = 0;
-    for (let i = 0; i < mockId.length; i++) {
-      seed = (Math.imul(seed, 31) + mockId.charCodeAt(i)) >>> 0;
-    }
-    const ordered = [...allEnriched]
-      .map((q) => {
-        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-        return { q, k: seed };
-      })
-      .sort((a, b) => a.k - b.k)
-      .map((x) => x.q);
-
-    const chosen = ordered.slice(0, Math.min(targetQuestions, ordered.length));
-    const proportionalDurationSec = Math.round(
-      chosen.length * VERIFIED_AMC_EXAM_FACTS.amc1.secondsPerQuestion
+  const toggleComboSubject = (subject: AmcSubject) => {
+    setSelectedSubjects((prev) =>
+      prev.includes(subject) ? prev.filter((s) => s !== subject) : [...prev, subject]
     );
-    onLaunchSession({
-      id: `mock-run-${mockId}-${Date.now()}`,
-      title,
-      mockId,
-      questionIds: chosen.map((q) => q.id),
-      questionCount: chosen.length,
-      durationSec:
-        chosen.length === targetQuestions ? durationMinutes * 60 : proportionalDurationSec,
-      mode: mockMode === 'cat' ? 'cat' : 'exam',
-      autoStartExam: true,
-    });
   };
 
-  const completedMockIds = useMemo(
-    () => new Set((account.mockHistory ?? []).map((m) => m.mockId)),
-    [account.mockHistory]
-  );
+  const visibleSubjectMocks =
+    mockSubjectFilter === 'ALL'
+      ? SUBJECT_MOCK_EXAMS
+      : SUBJECT_MOCK_EXAMS.filter((m) => m.subject === mockSubjectFilter);
 
+  // ==================== DEDICATED SUBJECT DETAIL PAGE ====================
+  if (activeSubjectNode) {
+    const attempted = activeSubjectNode.questionIds.filter((id) => Boolean(account.answeredMap[id])).length;
+    const correct = activeSubjectNode.questionIds.filter((id) => account.answeredMap[id]?.correct).length;
+    const pct = activeSubjectNode.count > 0 ? Math.round((attempted / activeSubjectNode.count) * 100) : 0;
+    const mastery = attempted > 0 ? Math.round((correct / attempted) * 100) : null;
+    const subjMocks = getMocksForSubject(activeSubjectNode.subject);
+
+    return (
+      <div className="flex flex-col gap-gutter-lg min-w-0">
+        <button
+          type="button"
+          onClick={() => {
+            setActiveSubjectDetail(null);
+            setExpandedTopic(null);
+          }}
+          className="inline-flex items-center gap-1.5 font-label text-label-md text-light-secondary hover:underline w-fit"
+        >
+          <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+            arrow_back
+          </span>
+          <span>All 11 Subjects</span>
+        </button>
+
+        {/* Clean Subject Hero Banner */}
+        <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-md">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+            <div className="flex items-center gap-gutter-md min-w-0">
+              <ProgressRing pct={pct} label={`${activeSubjectNode.subject} completion`} size={64} />
+              <div className="flex flex-col gap-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-mono-sm text-light-secondary tabular-nums">
+                    {activeSubjectNode.weightPct}% Weight
+                  </span>
+                  <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+                    {activeSubjectNode.count.toLocaleString()} MCQs
+                  </span>
+                </div>
+                <h1 className="font-headline text-headline-md text-light-on-surface">
+                  {activeSubjectNode.subject}
+                </h1>
+                <p className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
+                  {attempted}/{activeSubjectNode.count} attempted
+                  {mastery !== null ? ` · ${mastery}% accuracy` : ''} · +{activeSubjectNode.reserveQuestions} reserve capacity
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() =>
+                  onLaunchSession({
+                    id: `subj-${activeSubjectNode.subject}-${Date.now()}`,
+                    title: `${activeSubjectNode.subject} — Tutor Practice`,
+                    subjectFilters: [activeSubjectNode.subject],
+                    questionIds: activeSubjectNode.questionIds.slice(0, 50),
+                    mode: 'tutor',
+                  })
+                }
+                className="px-gutter-lg py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container whitespace-nowrap"
+              >
+                Start Tutor Drill (50 Q)
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  launchSeededMock(
+                    subjMocks[0].id,
+                    subjMocks[0].title,
+                    subjMocks[0].targetQuestions,
+                    subjMocks[0].durationMinutes,
+                    activeSubjectNode.subject
+                  )
+                }
+                className="px-gutter-md py-2.5 rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-label text-label-md hover:bg-light-surface-container whitespace-nowrap"
+              >
+                Quick Mock (50 Q)
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5 pt-gutter-sm border-t border-light-outline-variant">
+            {activeSubjectNode.keyGuidelines.map((g) => (
+              <span
+                key={g}
+                className="px-2.5 py-1 rounded bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-light-on-surface-variant"
+              >
+                {g}
+              </span>
+            ))}
+          </div>
+        </article>
+
+        {/* 5 Dedicated Subject-Wise Mocks */}
+        <section className="flex flex-col gap-gutter-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-title text-title-lg text-light-on-surface">
+              {activeSubjectNode.shortLabel} Subject Mocks (5)
+            </h2>
+            <div className="inline-flex p-0.5 rounded border border-light-outline-variant bg-light-surface-container-low">
+              <button
+                type="button"
+                onClick={() => setMockMode('cat')}
+                className={`px-3 py-1 rounded-sm font-label text-label-sm ${
+                  mockMode === 'cat' ? 'bg-light-primary text-light-on-primary' : 'text-light-on-surface-variant'
+                }`}
+              >
+                Strict CAT
+              </button>
+              <button
+                type="button"
+                onClick={() => setMockMode('review')}
+                className={`px-3 py-1 rounded-sm font-label text-label-sm ${
+                  mockMode === 'review' ? 'bg-light-primary text-light-on-primary' : 'text-light-on-surface-variant'
+                }`}
+              >
+                Review &amp; Flag
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+            {subjMocks.map((mock) => {
+              const done = completedMockIds.has(mock.id);
+              return (
+                <article
+                  key={mock.id}
+                  className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm"
+                >
+                  <div className="flex flex-col gap-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-mono-sm text-light-secondary tabular-nums">
+                        {mock.targetQuestions} Q · {mock.durationMinutes}m
+                      </span>
+                      <span className="font-label text-label-sm text-light-on-surface-variant">
+                        {done ? 'Completed' : 'Ready'}
+                      </span>
+                    </div>
+                    <h3 className="font-title text-title-md text-light-on-surface">{mock.title}</h3>
+                    <p className="font-body text-body-sm text-light-on-surface-variant">
+                      {mock.focusLabel}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      launchSeededMock(
+                        mock.id,
+                        mock.title,
+                        mock.targetQuestions,
+                        mock.durationMinutes,
+                        activeSubjectNode.subject
+                      )
+                    }
+                    className={`w-full py-2 rounded font-label text-label-sm ${
+                      done
+                        ? 'border border-light-outline-variant bg-light-surface-container-low text-light-on-surface'
+                        : 'bg-light-primary text-light-on-primary hover:bg-light-primary-container'
+                    }`}
+                  >
+                    {done ? 'Retake Mock' : 'Start Mock'}
+                  </button>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Topics & Subtopics inside Subject */}
+        <section className="flex flex-col gap-gutter-sm">
+          <h2 className="font-title text-title-lg text-light-on-surface">
+            Topics &amp; Subtopics ({activeSubjectNode.topics.length})
+          </h2>
+          <div className="flex flex-col gap-gutter-sm">
+            {activeSubjectNode.topics.map((t) => {
+              const tAttempted = t.questionIds.filter((id) => Boolean(account.answeredMap[id])).length;
+              const tCorrect = t.questionIds.filter((id) => account.answeredMap[id]?.correct).length;
+              const tMastery = tAttempted > 0 ? Math.round((tCorrect / tAttempted) * 100) : null;
+              const tOpen = expandedTopic === t.topic;
+              return (
+                <article
+                  key={t.topic}
+                  className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm"
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
+                    <button
+                      type="button"
+                      onClick={() => setExpandedTopic(tOpen ? null : t.topic)}
+                      className="text-left flex flex-col gap-0.5 min-w-0"
+                    >
+                      <span className="font-title text-title-md text-light-on-surface">{t.topic}</span>
+                      <span className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
+                        {t.count} MCQs · {tAttempted}/{t.count} attempted
+                        {tMastery !== null ? ` · ${tMastery}% mastery` : ''}
+                      </span>
+                    </button>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onLaunchSession({
+                            id: `topic-${t.topic}-${Date.now()}`,
+                            title: `${activeSubjectNode.shortLabel} > ${t.topic}`,
+                            subjectFilters: [activeSubjectNode.subject],
+                            topicFilters: [t.topic],
+                            questionIds: t.questionIds.slice(0, 40),
+                            mode: 'tutor',
+                          })
+                        }
+                        className="px-3 py-1.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm hover:bg-light-secondary hover:text-light-on-secondary whitespace-nowrap"
+                      >
+                        Practise Topic
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setExpandedTopic(tOpen ? null : t.topic)}
+                        aria-label={`Toggle ${t.topic} subtopics`}
+                        className="p-1.5 rounded border border-light-outline-variant text-light-on-surface-variant"
+                      >
+                        <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                          {tOpen ? 'expand_less' : 'expand_more'}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                  {tOpen && (
+                    <div className="border-t border-light-outline-variant pt-2 flex flex-col gap-1.5">
+                      {t.subtopics.map((sub) => (
+                        <div
+                          key={sub.subtopic}
+                          className="flex items-center justify-between gap-2 text-body-sm py-1"
+                        >
+                          <span className="text-light-on-surface-variant min-w-0 truncate">
+                            {sub.subtopic}{' '}
+                            <span className="font-mono text-mono-sm tabular-nums">({sub.count})</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onLaunchSession({
+                                id: `sub-${sub.subtopic}-${Date.now()}`,
+                                title: `${t.topic} > ${sub.subtopic}`,
+                                questionIds: sub.questionIds.slice(0, 30),
+                                mode: 'tutor',
+                              })
+                            }
+                            className="font-label text-label-sm text-light-primary hover:underline shrink-0"
+                          >
+                            Drill
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  // ==================== MAIN PRACTICE HUB ====================
   return (
-    <div className="flex flex-col gap-gutter-lg">
+    <div className="flex flex-col gap-gutter-lg min-w-0">
       <header className="flex flex-col gap-gutter-sm">
         <button
           type="button"
           onClick={() => onNavigate('home')}
-          className="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-secondary hover:underline w-fit"
+          className="inline-flex items-center gap-1.5 font-label text-label-md text-light-secondary hover:underline w-fit"
         >
           <span className="material-symbols-outlined text-title-md" aria-hidden="true">
             arrow_back
@@ -228,16 +537,28 @@ export function PracticeHubView({
         </button>
 
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
-          <div className="flex flex-col gap-gutter-xs">
+          <div className="flex flex-col gap-1">
             <h1 className="font-headline text-headline-lg text-light-on-surface">
               Practice Hub &amp; Mock Exams
             </h1>
             <p className="font-body text-body-md text-light-on-surface-variant max-w-prose">
-              Browse the 3-level AMC blueprint hierarchy, build custom mini-tests in under 3 taps, or sit
-              proportional mocks ({allEnriched.length} live curated/AI MCQs loaded today).
+              <strong className="text-light-primary font-semibold tabular-nums">
+                {allEnriched.length.toLocaleString()} MCQs
+              </strong>{' '}
+              across 11 AMC subjects · 55 subject mocks + 30 mixed-bag full mocks.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-gutter-sm shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={launchMixedBagQuick}
+              className="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container whitespace-nowrap"
+            >
+              <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
+                shuffle
+              </span>
+              <span>Mixed Bag (All 11)</span>
+            </button>
             <button
               type="button"
               onClick={() =>
@@ -245,50 +566,46 @@ export function PracticeHubView({
                   id: `weakness-${Date.now()}`,
                   title: 'Weakness Combo — Lowest-Scoring Topics',
                   questionIds: weakestTopicIds,
-                  questionCount: Math.min(20, weakestTopicIds.length),
-                  durationSec: Math.min(20, weakestTopicIds.length) * 84,
+                  questionCount: weakestTopicIds.length,
+                  durationSec: weakestTopicIds.length * 84,
                   mode: 'tutor',
                 })
               }
-              className="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded bg-light-secondary text-light-on-secondary font-label text-label-md hover:opacity-90 whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded bg-light-secondary text-light-on-secondary font-label text-label-sm hover:opacity-90 whitespace-nowrap"
             >
-              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+              <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
                 target
               </span>
-              <span>Weakness Combo</span>
+              <span>Weakness</span>
             </button>
             <button
               type="button"
               onClick={() =>
-                onLaunchSession({
-                  id: `diagnostic-${Date.now()}`,
-                  title: '40-Question Baseline Diagnostic',
-                  questionIds: allEnriched.slice(0, Math.min(40, allEnriched.length)).map((q) => q.id),
-                  questionCount: Math.min(40, allEnriched.length),
-                  durationSec: Math.min(40, allEnriched.length) * 84,
-                  mode: 'exam',
-                  isDiagnostic: true,
-                  autoStartExam: true,
-                })
+                launchSeededMock(
+                  `diagnostic-${Date.now()}`,
+                  '40-Question Baseline Diagnostic (All 11)',
+                  40,
+                  56
+                )
               }
-              className="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:bg-light-surface-container-low whitespace-nowrap"
             >
-              <span>Baseline Diagnostic</span>
+              <span>Diagnostic</span>
             </button>
           </div>
         </div>
 
-        {/* Segmented Hub Tabs */}
+        {/* Clean Single-Row 3-Column Tabs — Never wraps awkwardly */}
         <div
-          className="inline-flex flex-wrap gap-1 p-1 rounded border border-light-outline-variant bg-light-surface-container-low w-fit"
+          className="grid grid-cols-3 gap-1 p-1 rounded border border-light-outline-variant bg-light-surface-container-low w-full max-w-lg"
           role="tablist"
           aria-label="Practice Hub sections"
         >
           {(
             [
-              { id: 'hierarchy', label: 'Subject & Topic Hierarchy' },
-              { id: 'combos', label: 'Mini-Test Combos' },
-              { id: 'mocks', label: 'Mock Exams (30)' },
+              { id: 'subjects', label: 'Subjects (11)' },
+              { id: 'combos', label: 'Mixed & Combos' },
+              { id: 'mocks', label: 'Mocks (85)' },
             ] as const
           ).map((t) => (
             <button
@@ -297,9 +614,9 @@ export function PracticeHubView({
               role="tab"
               aria-selected={tab === t.id}
               onClick={() => setTab(t.id)}
-              className={`px-gutter-md py-2 rounded-sm font-label text-label-sm transition-colors duration-state-change whitespace-nowrap ${
+              className={`px-2 py-2 rounded-sm font-label text-label-sm text-center transition-colors whitespace-nowrap truncate ${
                 tab === t.id
-                  ? 'bg-light-surface-container-lowest text-light-primary shadow-xs'
+                  ? 'bg-light-surface-container-lowest text-light-primary shadow-xs font-semibold'
                   : 'text-light-on-surface-variant hover:text-light-on-surface'
               }`}
             >
@@ -309,184 +626,79 @@ export function PracticeHubView({
         </div>
       </header>
 
-      {/* ==================== HIERARCHY TAB ==================== */}
-      {tab === 'hierarchy' && (
+      {/* ==================== SUBJECTS GRID (11 SUBJECTS) ==================== */}
+      {tab === 'subjects' && (
         <section className="flex flex-col gap-gutter-md">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
-            <label className="relative flex items-center w-full sm:w-80">
-              <span className="sr-only">Search subjects, topics, subtopics, or guidelines</span>
-              <span
-                className="material-symbols-outlined text-title-lg text-light-on-surface-variant absolute left-3 pointer-events-none"
-                aria-hidden="true"
-              >
-                search
-              </span>
-              <input
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search subject, topic, or guideline..."
-                className="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest pl-10 pr-gutter-md py-2 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-secondary focus:outline-none"
-              />
-            </label>
-            <p className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
-              {allEnriched.length} published &amp; active items · 7 official AMC blueprint subjects
-            </p>
-          </div>
+          <label className="relative flex items-center w-full sm:max-w-sm">
+            <span className="sr-only">Search subjects or topics</span>
+            <span
+              className="material-symbols-outlined text-title-md text-light-on-surface-variant absolute left-3 pointer-events-none"
+              aria-hidden="true"
+            >
+              search
+            </span>
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search subject, topic, or guideline..."
+              className="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest pl-10 pr-gutter-md py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-secondary focus:outline-none"
+            />
+          </label>
 
-          <div className="flex flex-col gap-gutter-md">
-            {filteredHierarchy.map((node) => {
+          {/* Clean Responsive Card Grid — Zero squished 1-word columns */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+            {filteredSubjects.map((node) => {
               const attempted = node.questionIds.filter((id) => Boolean(account.answeredMap[id])).length;
-              const correct = node.questionIds.filter((id) => account.answeredMap[id]?.correct).length;
               const pct = node.count > 0 ? Math.round((attempted / node.count) * 100) : 0;
-              const mastery = attempted > 0 ? Math.round((correct / attempted) * 100) : null;
-              const isOpen = expandedSubject === node.subject;
-
               return (
                 <article
                   key={node.subject}
-                  className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden"
+                  className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md hover:border-light-secondary/60 transition-colors"
                 >
-                  <div className="p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
+                  <button
+                    type="button"
+                    onClick={() => setActiveSubjectDetail(node.subject)}
+                    className="flex items-start gap-gutter-md text-left w-full"
+                  >
+                    <ProgressRing pct={pct} label={`${node.shortLabel} completion`} size={48} />
+                    <div className="flex flex-col gap-1 min-w-0 flex-1">
+                      <h2 className="font-title text-title-md text-light-on-surface font-semibold">
+                        {node.shortLabel}
+                      </h2>
+                      <p className="font-body text-body-sm text-light-on-surface-variant line-clamp-1">
+                        {node.subject}
+                      </p>
+                      <p className="font-mono text-mono-sm text-light-secondary tabular-nums">
+                        {node.count.toLocaleString()} Q · 5 Mocks · {node.weightPct}%
+                      </p>
+                    </div>
+                  </button>
+
+                  <div className="flex items-center gap-2 pt-gutter-sm border-t border-light-outline-variant">
                     <button
                       type="button"
-                      aria-expanded={isOpen}
-                      onClick={() => setExpandedSubject(isOpen ? null : node.subject)}
-                      className="flex items-center gap-gutter-md text-left flex-1 min-w-0"
+                      onClick={() => setActiveSubjectDetail(node.subject)}
+                      className="flex-1 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container whitespace-nowrap"
                     >
-                      <ProgressRing pct={pct} label={`${node.subject} completion`} />
-                      <div className="flex flex-col gap-0.5 min-w-0">
-                        <h2 className="font-title text-title-lg text-light-on-surface">
-                          {node.subject}
-                        </h2>
-                        <p className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
-                          {node.weightPct}% blueprint weight · {node.count} live published ·{' '}
-                          {attempted}/{node.count} done
-                          {mastery !== null ? ` · ${mastery}% mastery` : ''} · Target {node.targetQuestions} (+{node.reserveQuestions} reserve)
-                        </p>
-                      </div>
+                      Open Subject
                     </button>
-
-                    <div className="flex items-center gap-gutter-sm shrink-0">
-                      <button
-                        type="button"
-                        disabled={node.count === 0}
-                        onClick={() =>
-                          onLaunchSession({
-                            id: `subj-${node.subject}-${Date.now()}`,
-                            title: `${node.subject} — Subject Practice`,
-                            subjectFilters: [node.subject],
-                            questionIds: node.questionIds,
-                            mode: 'tutor',
-                          })
-                        }
-                        className="px-gutter-md py-2 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container disabled:opacity-40 whitespace-nowrap"
-                      >
-                        Practise Subject
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={isOpen ? `Collapse ${node.subject}` : `Expand ${node.subject}`}
-                        onClick={() => setExpandedSubject(isOpen ? null : node.subject)}
-                        className="p-2 rounded border border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container-low"
-                      >
-                        <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                          {isOpen ? 'expand_less' : 'expand_more'}
-                        </span>
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onLaunchSession({
+                          id: `quick-${node.subject}-${Date.now()}`,
+                          title: `${node.shortLabel} — Quick Drill`,
+                          subjectFilters: [node.subject],
+                          questionIds: node.questionIds.slice(0, 30),
+                          mode: 'tutor',
+                        })
+                      }
+                      className="px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-label text-label-sm hover:bg-light-surface-container whitespace-nowrap"
+                    >
+                      Practise
+                    </button>
                   </div>
-
-                  {isOpen && (
-                    <div className="border-t border-light-outline-variant bg-light-surface-container-low/60 px-gutter-lg py-gutter-md flex flex-col gap-gutter-sm">
-                      <p className="font-body text-body-sm text-light-on-surface-variant">
-                        Core guidelines: {node.keyGuidelines.join(' · ')}
-                      </p>
-                      {node.topics.length === 0 ? (
-                        <p className="font-body text-body-sm italic text-light-on-surface-variant">
-                          No matching topics loaded in this filter yet.
-                        </p>
-                      ) : (
-                        <div className="flex flex-col divide-y divide-light-outline-variant">
-                          {node.topics.map((t) => {
-                            const tAttempted = t.questionIds.filter((id) => Boolean(account.answeredMap[id])).length;
-                            const tCorrect = t.questionIds.filter((id) => account.answeredMap[id]?.correct).length;
-                            const tMastery = tAttempted > 0 ? Math.round((tCorrect / tAttempted) * 100) : null;
-                            const tKey = `${node.subject}::${t.topic}`;
-                            const tOpen = expandedTopic === tKey;
-                            return (
-                              <div key={tKey} className="py-gutter-sm flex flex-col gap-gutter-xs">
-                                <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-                                  <button
-                                    type="button"
-                                    onClick={() => setExpandedTopic(tOpen ? null : tKey)}
-                                    className="text-left flex flex-col gap-0.5 flex-1 min-w-0"
-                                  >
-                                    <span className="font-label text-label-lg text-light-on-surface">
-                                      {t.topic}
-                                    </span>
-                                    <span className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
-                                      {t.count} published · {tAttempted}/{t.count} attempted
-                                      {tMastery !== null ? ` · ${tMastery}% mastery` : ''} ·{' '}
-                                      {t.guidelines.slice(0, 2).join(', ')}
-                                    </span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      onLaunchSession({
-                                        id: `topic-${t.topic}-${Date.now()}`,
-                                        title: `${node.subject} > ${t.topic}`,
-                                        subjectFilters: [node.subject],
-                                        topicFilters: [t.topic],
-                                        questionIds: t.questionIds,
-                                        mode: 'tutor',
-                                      })
-                                    }
-                                    className="px-3 py-1.5 rounded border border-light-secondary text-light-secondary font-label text-label-sm hover:bg-light-secondary-container whitespace-nowrap"
-                                  >
-                                    Start Topic
-                                  </button>
-                                </div>
-
-                                {tOpen && (
-                                  <div className="pl-gutter-md pt-gutter-xs flex flex-col gap-1">
-                                    {t.subtopics.map((sub) => (
-                                      <div
-                                        key={sub.subtopic}
-                                        className="flex items-center justify-between gap-gutter-sm py-1 text-body-sm"
-                                      >
-                                        <span className="text-light-on-surface-variant">
-                                          {sub.subtopic}{' '}
-                                          <span className="font-mono text-mono-sm tabular-nums">
-                                            ({sub.count})
-                                          </span>
-                                        </span>
-                                        <button
-                                          type="button"
-                                          onClick={() =>
-                                            onLaunchSession({
-                                              id: `sub-${sub.subtopic}-${Date.now()}`,
-                                              title: `${t.topic} > ${sub.subtopic}`,
-                                              questionIds: sub.questionIds,
-                                              mode: 'tutor',
-                                            })
-                                          }
-                                          className="font-label text-label-sm text-light-primary hover:underline whitespace-nowrap"
-                                        >
-                                          Drill
-                                        </button>
-                                      </div>
-                                    ))}
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  )}
                 </article>
               );
             })}
@@ -494,104 +706,86 @@ export function PracticeHubView({
         </section>
       )}
 
-      {/* ==================== COMBOS TAB ==================== */}
+      {/* ==================== MIXED BAG & COMBOS TAB ==================== */}
       {tab === 'combos' && (
         <section className="flex flex-col gap-gutter-lg">
-          {/* Curated Presets */}
-          <div className="flex flex-col gap-gutter-sm">
-            <h2 className="font-title text-title-lg text-light-on-surface">
-              Curated Preset Mini-Tests
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
-              {PRESET_COMBOS.map((preset) => {
-                const matching = allEnriched.filter((q) => {
-                  if (preset.subjects && !preset.subjects.includes(q.subject)) return false;
-                  if (preset.domains && !preset.domains.includes(q.domain)) return false;
-                  if (preset.highYieldOnly && !q.highYield) return false;
-                  return true;
-                });
-                const unseen = matching.filter((q) => !account.answeredMap[q.id]);
-                const ordered = [...unseen, ...matching.filter((q) => Boolean(account.answeredMap[q.id]))];
-                const chosen = ordered.slice(0, preset.questionCount);
-                return (
-                  <article
-                    key={preset.id}
-                    className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md"
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+            {PRESET_COMBOS.map((preset) => {
+              const matching = allEnriched.filter((q) => {
+                if (preset.subjects && !preset.subjects.includes(q.subject)) return false;
+                if (preset.highYieldOnly && !q.highYield) return false;
+                return true;
+              });
+              const unseen = matching.filter((q) => !account.answeredMap[q.id]);
+              const chosen = (unseen.length > 0 ? unseen : matching).slice(0, preset.questionCount);
+              return (
+                <article
+                  key={preset.id}
+                  className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md"
+                >
+                  <div className="flex flex-col gap-1">
+                    <span className="font-mono text-mono-sm text-light-secondary tabular-nums">
+                      {chosen.length} Q · {Math.ceil((chosen.length * 84) / 60)} min · {matching.length.toLocaleString()} pool
+                    </span>
+                    <h3 className="font-title text-title-md text-light-on-surface">{preset.title}</h3>
+                    <p className="font-body text-body-sm text-light-on-surface-variant">{preset.subtitle}</p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={chosen.length === 0}
+                    onClick={() =>
+                      onLaunchSession({
+                        id: `${preset.id}-${Date.now()}`,
+                        title: preset.title,
+                        questionIds: chosen.map((q) => q.id),
+                        questionCount: chosen.length,
+                        durationSec: chosen.length * 84,
+                        mode: 'exam',
+                        autoStartExam: true,
+                      })
+                    }
+                    className="w-full py-2 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container disabled:opacity-40"
                   >
-                    <div className="flex flex-col gap-1">
-                      <span className="font-mono text-mono-sm text-light-secondary tabular-nums">
-                        {chosen.length} Q · {Math.ceil((chosen.length * 84) / 60)} min · {unseen.length} unseen
-                      </span>
-                      <h3 className="font-title text-title-md text-light-on-surface">
-                        {preset.title}
-                      </h3>
-                      <p className="font-body text-body-sm text-light-on-surface-variant">
-                        {preset.subtitle}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={chosen.length === 0}
-                      onClick={() =>
-                        onLaunchSession({
-                          id: `${preset.id}-${Date.now()}`,
-                          title: preset.title,
-                          questionIds: chosen.map((q) => q.id),
-                          questionCount: chosen.length,
-                          durationSec: chosen.length * 84,
-                          mode: 'exam',
-                          autoStartExam: true,
-                        })
-                      }
-                      className="w-full py-2 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container disabled:opacity-40"
-                    >
-                      Start Timed Mini-Test
-                    </button>
-                  </article>
-                );
-              })}
-            </div>
+                    Start Timed Mini-Test
+                  </button>
+                </article>
+              );
+            })}
           </div>
 
           {/* Custom Combo Builder */}
-          <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-md">
+          <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
             <div className="flex flex-col gap-1">
               <h2 className="font-title text-title-lg text-light-on-surface">
-                Custom Combo Builder
+                Custom Combo Builder (11 Subjects)
               </h2>
               <p className="font-body text-body-sm text-light-on-surface-variant">
-                Combine any subjects, difficulty, status filter, and duration. Unseen items are
-                always prioritised so combos never repeat until you exhaust the pool.
+                Mix any combination of the 11 subjects with custom size, status, difficulty, and mode.
               </p>
             </div>
 
-            <div className="flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-sm text-light-on-surface">
-                1. Select Subjects
-              </span>
-              <div className="flex flex-wrap gap-gutter-xs">
-                {hierarchy.map((h) => {
-                  const active = selectedSubjects.includes(h.subject);
-                  return (
-                    <button
-                      key={h.subject}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => toggleComboSubject(h.subject)}
-                      className={`px-3 py-1.5 rounded border font-label text-label-sm transition-colors duration-state-change whitespace-nowrap ${
-                        active
-                          ? 'bg-light-secondary-container border-light-secondary text-light-on-secondary-container'
-                          : 'bg-light-surface-container-low border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface'
-                      }`}
-                    >
-                      {h.subject} ({h.count})
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="flex flex-wrap gap-1.5">
+              {hierarchy.map((h) => {
+                const active = selectedSubjects.includes(h.subject);
+                return (
+                  <button
+                    key={h.subject}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => toggleComboSubject(h.subject)}
+                    className={`px-3 py-1.5 rounded border font-label text-label-sm whitespace-nowrap ${
+                      active
+                        ? 'bg-light-secondary-container border-light-secondary text-light-on-secondary-container'
+                        : 'bg-light-surface-container-low border-light-outline-variant text-light-on-surface-variant'
+                    }`}
+                  >
+                    {h.shortLabel} ({h.count})
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-md">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-gutter-sm">
               <label className="flex flex-col gap-1">
                 <span className="font-label text-label-sm text-light-on-surface">Questions</span>
                 <select
@@ -601,25 +795,25 @@ export function PracticeHubView({
                     setComboCount(n);
                     setComboDurationMin(Math.ceil((n * 84) / 60));
                   }}
-                  className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-md text-light-on-surface"
+                  className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-sm text-light-on-surface"
                 >
-                  {[5, 10, 20, 30, 50, 75].map((n) => (
+                  {[10, 20, 30, 50, 75, 100, 150].map((n) => (
                     <option key={n} value={n}>
-                      {n} questions
+                      {n} Q
                     </option>
                   ))}
                 </select>
               </label>
 
               <label className="flex flex-col gap-1">
-                <span className="font-label text-label-sm text-light-on-surface">Duration (min)</span>
+                <span className="font-label text-label-sm text-light-on-surface">Minutes</span>
                 <input
                   type="number"
                   min={5}
-                  max={210}
+                  max={240}
                   value={comboDurationMin}
-                  onChange={(e) => setComboDurationMin(Math.max(5, Math.min(210, Number(e.target.value) || 15)))}
-                  className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-mono text-body-md text-light-on-surface tabular-nums"
+                  onChange={(e) => setComboDurationMin(Math.max(5, Math.min(240, Number(e.target.value) || 15)))}
+                  className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-mono text-body-sm text-light-on-surface tabular-nums"
                 />
               </label>
 
@@ -628,12 +822,12 @@ export function PracticeHubView({
                 <select
                   value={comboStatus}
                   onChange={(e) => setComboStatus(e.target.value as typeof comboStatus)}
-                  className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-md text-light-on-surface"
+                  className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-sm text-light-on-surface"
                 >
                   <option value="unseen">Unseen first</option>
                   <option value="incorrect">Incorrect only</option>
                   <option value="flagged">Flagged only</option>
-                  <option value="all">All statuses</option>
+                  <option value="all">All</option>
                 </select>
               </label>
 
@@ -642,76 +836,68 @@ export function PracticeHubView({
                 <select
                   value={comboDifficulty}
                   onChange={(e) => setComboDifficulty(e.target.value as typeof comboDifficulty)}
-                  className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-md text-light-on-surface"
+                  className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-sm text-light-on-surface"
                 >
-                  <option value="all">All difficulties</option>
+                  <option value="all">All</option>
                   <option value="Foundation">Foundation</option>
                   <option value="Core">Core</option>
                   <option value="Advanced">Advanced</option>
                 </select>
               </label>
 
-              <label className="flex flex-col gap-1">
+              <label className="flex flex-col gap-1 col-span-2 sm:col-span-1">
                 <span className="font-label text-label-sm text-light-on-surface">Mode</span>
                 <select
                   value={comboMode}
                   onChange={(e) => setComboMode(e.target.value as typeof comboMode)}
-                  className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-md text-light-on-surface"
+                  className="rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 font-body text-body-sm text-light-on-surface"
                 >
-                  <option value="exam">Timed (Review &amp; Flag)</option>
-                  <option value="cat">Strict CAT (No back)</option>
-                  <option value="tutor">Tutor (Instant feedback)</option>
+                  <option value="exam">Timed Review</option>
+                  <option value="cat">Strict CAT</option>
+                  <option value="tutor">Tutor</option>
                 </select>
               </label>
             </div>
 
-            <div className="pt-gutter-xs">
-              <button
-                type="button"
-                onClick={handleLaunchCustomCombo}
-                className="inline-flex items-center gap-gutter-sm px-gutter-xl py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container"
-              >
-                <span>Launch Custom Combo</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleLaunchCustomCombo}
+              className="px-gutter-xl py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container w-fit"
+            >
+              Launch Custom Combo
+            </button>
           </article>
         </section>
       )}
 
-      {/* ==================== MOCK EXAMS TAB ==================== */}
+      {/* ==================== MOCK EXAMS TAB (55 SUBJECT + 30 MIXED BAG) ==================== */}
       {tab === 'mocks' && (
-        <section className="flex flex-col gap-gutter-lg">
+        <section className="flex flex-col gap-gutter-md">
           <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
-            <div className="flex flex-wrap items-center justify-between gap-gutter-md">
-              <div className="flex flex-col gap-0.5 max-w-prose">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
+              <div className="flex flex-col gap-0.5">
                 <h2 className="font-title text-title-lg text-light-on-surface">
-                  Verified AMC 1 Exam Simulator
+                  AMC 1 Mock Simulator (85 Total)
                 </h2>
                 <p className="font-body text-body-sm text-light-on-surface-variant">
-                  Official format (amc.org.au): 150 single-best-answer MCQs, 210 minutes (84 s/Q),
-                  0–500 scale (250 pass). Currently draws from all {allEnriched.length} live curated
-                  items proportionally while the 6,000-question bank expands in reviewed batches.
+                  55 subject-wise mocks (5 per subject) + 30 mixed-bag full mocks (150 Q / 210 min).
                 </p>
               </div>
-              <div className="inline-flex p-1 rounded border border-light-outline-variant bg-light-surface-container-low shrink-0">
+              <div className="inline-flex p-1 rounded border border-light-outline-variant bg-light-surface-container-low w-fit shrink-0">
                 <button
                   type="button"
                   onClick={() => setMockMode('cat')}
                   className={`px-3 py-1.5 rounded-sm font-label text-label-sm whitespace-nowrap ${
-                    mockMode === 'cat'
-                      ? 'bg-light-primary text-light-on-primary'
-                      : 'text-light-on-surface-variant'
+                    mockMode === 'cat' ? 'bg-light-primary text-light-on-primary' : 'text-light-on-surface-variant'
                   }`}
                 >
-                  Strict CAT (No Back)
+                  Strict CAT
                 </button>
                 <button
                   type="button"
                   onClick={() => setMockMode('review')}
                   className={`px-3 py-1.5 rounded-sm font-label text-label-sm whitespace-nowrap ${
-                    mockMode === 'review'
-                      ? 'bg-light-primary text-light-on-primary'
-                      : 'text-light-on-surface-variant'
+                    mockMode === 'review' ? 'bg-light-primary text-light-on-primary' : 'text-light-on-surface-variant'
                   }`}
                 >
                   Review &amp; Flag
@@ -719,104 +905,159 @@ export function PracticeHubView({
               </div>
             </div>
 
-            <div className="border-t border-light-outline-variant pt-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
-              <div>
-                <h3 className="font-title text-title-md text-light-on-surface">
-                  {HALF_MOCK_SPEC.title}
-                </h3>
-                <p className="font-body text-body-sm text-light-on-surface-variant">
-                  {HALF_MOCK_SPEC.subtitle}
-                </p>
+            <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+              <div className="inline-flex p-1 rounded border border-light-outline-variant bg-light-surface-container-low">
+                <button
+                  type="button"
+                  onClick={() => setMockCategory('subject')}
+                  className={`px-3 py-1.5 rounded-sm font-label text-label-sm whitespace-nowrap ${
+                    mockCategory === 'subject'
+                      ? 'bg-light-surface-container-lowest text-light-primary shadow-xs font-semibold'
+                      : 'text-light-on-surface-variant'
+                  }`}
+                >
+                  Subject-Wise Mocks (55)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMockCategory('mixed')}
+                  className={`px-3 py-1.5 rounded-sm font-label text-label-sm whitespace-nowrap ${
+                    mockCategory === 'mixed'
+                      ? 'bg-light-surface-container-lowest text-light-primary shadow-xs font-semibold'
+                      : 'text-light-on-surface-variant'
+                  }`}
+                >
+                  Mixed Bag Full (30)
+                </button>
               </div>
+
               <button
                 type="button"
                 onClick={() =>
-                  handleLaunchMock(
+                  launchSeededMock(
                     HALF_MOCK_SPEC.id,
                     HALF_MOCK_SPEC.title,
                     HALF_MOCK_SPEC.targetQuestions,
                     HALF_MOCK_SPEC.durationMinutes
                   )
                 }
-                className="px-gutter-lg py-2 rounded bg-light-secondary text-light-on-secondary font-label text-label-md hover:opacity-90 whitespace-nowrap"
+                className="px-gutter-md py-2 rounded bg-light-secondary text-light-on-secondary font-label text-label-sm whitespace-nowrap"
               >
-                Start Half Mock
+                Start Half Mock (75 Q)
               </button>
             </div>
           </article>
 
-          {/* Mock History Summary */}
-          {(account.mockHistory ?? []).length > 0 && (
-            <article className="bg-light-surface-container-low border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm">
-              <h2 className="font-title text-title-md text-light-on-surface">
-                Completed Mock History ({account.mockHistory.length})
-              </h2>
-              <div className="flex flex-col divide-y divide-light-outline-variant">
-                {account.mockHistory.slice(0, 6).map((m) => (
-                  <div
-                    key={m.id}
-                    className="py-2 flex flex-wrap items-center justify-between gap-gutter-sm text-body-sm"
-                  >
-                    <div>
-                      <span className="font-label text-label-md text-light-on-surface">
-                        {m.title}
-                      </span>{' '}
-                      <span className="text-light-on-surface-variant">
-                        · {new Date(m.completedAt).toLocaleDateString('en-AU')} · {m.mode.toUpperCase()} · {m.guessedCount} guessed
-                      </span>
-                    </div>
-                    <span
-                      className={`font-mono text-mono-sm tabular-nums ${
-                        m.passed ? 'text-success' : 'text-light-error'
-                      }`}
-                    >
-                      {m.correct}/{m.totalQuestions} · {m.scaledScore}/500 ({m.passed ? 'Pass' : 'Below Pass'})
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </article>
-          )}
-
-          {/* 30 Mock Exam Blueprints */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
-            {MOCK_EXAMS.map((mock) => {
-              const done = completedMockIds.has(mock.id);
-              const runSize = Math.min(mock.targetQuestions, allEnriched.length);
-              return (
-                <article
-                  key={mock.id}
-                  className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm"
+          {mockCategory === 'subject' && (
+            <>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setMockSubjectFilter('ALL')}
+                  className={`px-3 py-1.5 rounded-full font-label text-label-sm border whitespace-nowrap ${
+                    mockSubjectFilter === 'ALL'
+                      ? 'bg-light-primary text-light-on-primary border-light-primary'
+                      : 'bg-light-surface-container-lowest border-light-outline-variant text-light-on-surface-variant'
+                  }`}
                 >
-                  <div className="flex flex-col gap-0.5">
-                    <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
-                      Target {mock.targetQuestions} Q / {mock.durationMinutes}m ·{' '}
-                      {done ? 'Completed' : 'Ready'}
-                    </span>
-                    <h3 className="font-title text-title-md text-light-on-surface">{mock.title}</h3>
-                    <p className="font-body text-body-sm text-light-on-surface-variant">
-                      {mock.focusLabel}
-                    </p>
-                  </div>
+                  All 11 (55)
+                </button>
+                {AMC_BLUEPRINT_SPECS.map((spec) => (
                   <button
+                    key={spec.subject}
                     type="button"
-                    onClick={() =>
-                      handleLaunchMock(mock.id, mock.title, mock.targetQuestions, mock.durationMinutes)
-                    }
-                    className={`w-full py-2 rounded font-label text-label-sm transition-colors duration-state-change ${
-                      done
-                        ? 'border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container'
-                        : 'bg-light-primary text-light-on-primary hover:bg-light-primary-container'
+                    onClick={() => setMockSubjectFilter(spec.subject)}
+                    className={`px-3 py-1.5 rounded-full font-label text-label-sm border whitespace-nowrap ${
+                      mockSubjectFilter === spec.subject
+                        ? 'bg-light-primary text-light-on-primary border-light-primary'
+                        : 'bg-light-surface-container-lowest border-light-outline-variant text-light-on-surface-variant'
                     }`}
                   >
-                    {done
-                      ? `Retake (${runSize} live Q)`
-                      : `Start Mock (${runSize} live Q)`}
+                    {spec.shortLabel} (5)
                   </button>
-                </article>
-              );
-            })}
-          </div>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+                {visibleSubjectMocks.map((mock) => {
+                  const done = completedMockIds.has(mock.id);
+                  return (
+                    <article
+                      key={mock.id}
+                      className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm"
+                    >
+                      <div className="flex flex-col gap-0.5">
+                        <span className="font-mono text-mono-sm text-light-secondary tabular-nums">
+                          {mock.targetQuestions} Q / {mock.durationMinutes}m · {done ? 'Completed' : 'Ready'}
+                        </span>
+                        <h3 className="font-title text-title-md text-light-on-surface">{mock.title}</h3>
+                        <p className="font-body text-body-sm text-light-on-surface-variant">{mock.focusLabel}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          launchSeededMock(
+                            mock.id,
+                            mock.title,
+                            mock.targetQuestions,
+                            mock.durationMinutes,
+                            mock.subject
+                          )
+                        }
+                        className={`w-full py-2 rounded font-label text-label-sm ${
+                          done
+                            ? 'border border-light-outline-variant bg-light-surface-container-low text-light-on-surface'
+                            : 'bg-light-primary text-light-on-primary hover:bg-light-primary-container'
+                        }`}
+                      >
+                        {done ? 'Retake Mock' : 'Start Mock'}
+                      </button>
+                    </article>
+                  );
+                })}
+              </div>
+            </>
+          )}
+
+          {mockCategory === 'mixed' && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+              {MOCK_EXAMS.map((mock) => {
+                const done = completedMockIds.has(mock.id);
+                return (
+                  <article
+                    key={mock.id}
+                    className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm"
+                  >
+                    <div className="flex flex-col gap-0.5">
+                      <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+                        {mock.targetQuestions} Q / {mock.durationMinutes}m · {done ? 'Completed' : 'Ready'}
+                      </span>
+                      <h3 className="font-title text-title-md text-light-on-surface">{mock.title}</h3>
+                      <p className="font-body text-body-sm text-light-on-surface-variant">{mock.focusLabel}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        launchSeededMock(
+                          mock.id,
+                          mock.title,
+                          mock.targetQuestions,
+                          mock.durationMinutes
+                        )
+                      }
+                      className={`w-full py-2 rounded font-label text-label-sm ${
+                        done
+                          ? 'border border-light-outline-variant bg-light-surface-container-low text-light-on-surface'
+                          : 'bg-light-primary text-light-on-primary hover:bg-light-primary-container'
+                      }`}
+                    >
+                      {done ? 'Retake (150 Q)' : 'Start Mock (150 Q)'}
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </section>
       )}
     </div>

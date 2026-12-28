@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { buildBlueprintHierarchy, enrichAllQuestions } from '../data/blueprint';
+import { getCombinedBankQuestions } from '../data/expandedBank';
+import { FLASHCARDS } from '../data/flashcards';
 import { OSCE_STATIONS } from '../data/osceStations';
-import { MCQ_QUESTIONS } from '../data/questions';
 import { getAmc1ScoreMeta, getDueSrsItems, getWeekdayIndex } from '../lib/storage';
 import type { AccountProgress, ErrorType, RouteId } from '../types';
 
@@ -63,15 +64,7 @@ export function DashboardView({
 
   const enrichedAll = useMemo(() => {
     const generated = Array.isArray(account.generatedQuestions) ? account.generatedQuestions : [];
-    const seen = new Set<string>();
-    const merged = [];
-    for (const q of [...MCQ_QUESTIONS, ...generated]) {
-      if (!seen.has(q.id)) {
-        seen.add(q.id);
-        merged.push(q);
-      }
-    }
-    return enrichAllQuestions(merged);
+    return enrichAllQuestions(getCombinedBankQuestions(generated));
   }, [account.generatedQuestions]);
 
   const subjectHeatmap = useMemo(() => {
@@ -223,7 +216,7 @@ export function DashboardView({
               Start with your 40-Question Baseline Diagnostic
             </h2>
             <p className="font-body text-body-sm text-light-on-surface-variant max-w-prose">
-              Quickly map your strengths across all 7 AMC blueprint subjects so your Daily 20 and weekly plan adapt immediately.
+              Quickly map your strengths across all 11 AMC subjects ({enrichedAll.length.toLocaleString()} MCQs live · {FLASHCARDS.length} flashcards · {totalStations} OSCE stations) so your Daily 20 and weekly plan adapt immediately.
             </p>
           </div>
           <button
@@ -421,10 +414,10 @@ export function DashboardView({
         <header className="flex flex-wrap items-center justify-between gap-gutter-sm">
           <div>
             <h2 className="font-title text-title-lg text-light-on-surface">
-              AMC Blueprint Mastery Heatmap
+              11-Subject Mastery Heatmap
             </h2>
             <p className="font-body text-body-sm text-light-on-surface-variant">
-              Click any subject to drill targeted questions inside QBank.
+              {enrichedAll.length.toLocaleString()} live MCQs across all 11 subjects — tap any card to drill in QBank.
             </p>
           </div>
           <button
@@ -432,11 +425,11 @@ export function DashboardView({
             onClick={() => onNavigate('practice')}
             className="font-label text-label-sm text-light-secondary hover:underline"
           >
-            Browse Topic Tree
+            Browse Subjects &amp; Mocks
           </button>
         </header>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-sm">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-gutter-sm">
           {subjectHeatmap.map((item) => {
             const tone =
               item.accuracy === null
