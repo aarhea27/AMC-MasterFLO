@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "AMC MasterFLO — AMC 1 & 2 Study App",
+  "short_name": "MasterFLO",
+  "description": "Australian Medical Council (AMC 1 & AMC 2) QBank, mocks, flashcards, reference library, and clinical OSCE preparation mapped to Australian guidelines.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#182A24",
+  "background_color": "#F3F3F0",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

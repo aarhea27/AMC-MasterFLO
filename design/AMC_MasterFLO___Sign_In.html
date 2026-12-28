@@ -1,0 +1,261 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#00182F">
+  <title>AMC MasterFLO — Sign In</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="b953b9cdb2dc386e===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#136F4A',
+        'on-success': '#FFFFFF',
+        'success-container': '#D4F3E4',
+        'on-success-container': '#083A25',
+        'streak': '#B45309',
+        'on-streak': '#FFFFFF',
+        'streak-container': '#FEF3C7',
+        'on-streak-container': '#78350F',
+        'light-primary': '#00182F',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0F2D4A',
+        'light-on-primary-container': '#D2E4FF',
+        'light-secondary': '#016A6A',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#D8F3F2',
+        'light-on-secondary-container': '#002020',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8F9FF',
+        'light-on-background': '#0D1C2E',
+        'light-surface': '#F8F9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F4FA',
+        'light-surface-container': '#E9EEF7',
+        'light-surface-container-high': '#E0E6F1',
+        'light-on-surface': '#0D1C2E',
+        'light-on-surface-variant': '#43474D',
+        'light-outline': '#74777E',
+        'light-outline-variant': '#C3C6CE',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Newsreader"', 'Georgia', 'serif'],
+        'headline': ['"Newsreader"', 'Georgia', 'serif'],
+        'title': ['"Newsreader"', 'Georgia', 'serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-lg': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-background text-light-on-surface font-body">
+  <main class="min-h-screen flex flex-col items-center justify-center px-gutter-lg py-section">
+    <div class="w-full max-w-md flex flex-col gap-gutter-lg">
+
+      <!-- COMPONENT: card-elevated -->
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+        <header class="flex flex-col gap-gutter-xs">
+          <!-- COMPONENT: typography-display -->
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-primary text-balance">AMC MasterFLO</h1>
+          <!-- COMPONENT: typography-body -->
+          <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body-md" class="font-title text-body-md italic text-light-on-surface-variant text-pretty">Sign in with your email for a 6-digit verification code.</p>
+        </header>
+
+        <form id="otp-form" class="flex flex-col gap-gutter-md" novalidate>
+          <!-- COMPONENT: input-field-icon -->
+          <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Email Address</span>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined text-title-lg text-light-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true">mail</span>
+              <input id="email-input" type="email" placeholder="candidate@amcprep.org.au" inputmode="email" value="candidate@amcprep.org.au" aria-describedby="email-hint" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest pl-10 pr-gutter-md py-3 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-secondary focus:ring-2 focus:ring-light-secondary/20 focus:outline-none disabled:bg-light-surface-container-low disabled:text-light-on-surface-variant">
+            </div>
+            <span id="email-hint" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Mandatory 6-digit OTP is sent on every sign-in.</span>
+          </label>
+
+          <!-- Step 2: OTP input (revealed after sending OTP) -->
+          <div id="otp-step" hidden class="flex flex-col gap-gutter-xs">
+            <!-- COMPONENT: input-field-text -->
+            <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">6-Digit Email OTP</span>
+              <input id="otp-input" type="text" inputmode="numeric" maxlength="6" placeholder="123456" aria-describedby="otp-hint" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-3 font-mono text-body-lg text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-secondary focus:ring-2 focus:ring-light-secondary/20 focus:outline-none tabular-nums">
+              <span id="otp-hint" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Any 6 digits accepted in local preview mode.</span>
+            </label>
+          </div>
+
+          <!-- Inline validation error -->
+          <p id="form-error" role="alert" hidden class="font-body text-body-sm text-light-error bg-light-error-container/50 rounded px-gutter-md py-gutter-sm">
+            <span data-design-text-token="body-sm">Enter a valid email address.</span>
+          </p>
+
+          <!-- Authenticated state banner -->
+          <div id="auth-success" hidden class="bg-success-container text-on-success-container rounded p-gutter-md flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">OTP Verified — Session Active</span>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm italic">Your study app session is ready.</p>
+            <a href="../dashboard/Dashboard.html" class="mt-gutter-xs inline-flex items-center justify-center gap-1.5 px-gutter-md py-2 rounded bg-success text-on-success font-label text-label-md hover:opacity-90 transition-opacity duration-state-change w-fit">
+              <span data-design-text-token="label-md">Open Study App</span>
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+            </a>
+          </div>
+
+          <!-- COMPONENT: button-primary -->
+          <button id="submit-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary focus-visible:ring-offset-2">
+            <span id="submit-label" data-design-text-token="label-lg">Send 6-Digit Email OTP</span>
+          </button>
+
+          <button id="reset-email-btn" type="button" hidden class="inline-flex items-center justify-center py-gutter-xs font-label text-label-md text-light-secondary hover:underline">
+            <span data-design-text-token="label-md">Use a different email address</span>
+          </button>
+        </form>
+
+        <footer class="pt-gutter-sm border-t border-light-outline-variant">
+          <p data-design-text-token="body-sm" class="font-body text-body-sm italic text-light-on-surface-variant text-pretty">
+            New accounts start from scratch (0/500 AMC 1, 0/14 AMC 2, 0d streak).
+          </p>
+        </footer>
+      </article>
+
+      <p data-design-text-token="body-sm" class="font-body text-body-sm italic text-light-on-surface-variant text-center text-pretty px-gutter-md">
+        For exam preparation only. Not medical advice. Always follow current Australian guidelines and your supervising clinicians.
+      </p>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var STORAGE_KEY = 'amc_masterflo_app_v1';
+      var form = document.getElementById('otp-form');
+      var emailInput = document.getElementById('email-input');
+      var otpStep = document.getElementById('otp-step');
+      var otpInput = document.getElementById('otp-input');
+      var errorEl = document.getElementById('form-error');
+      var successEl = document.getElementById('auth-success');
+      var submitLabel = document.getElementById('submit-label');
+      var resetBtn = document.getElementById('reset-email-btn');
+      var awaitingOtp = false;
+
+      function showError(msg) {
+        errorEl.querySelector('span').textContent = msg;
+        errorEl.hidden = false;
+      }
+
+      function clearError() {
+        errorEl.hidden = true;
+      }
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        clearError();
+
+        if (!awaitingOtp) {
+          var email = emailInput.value.trim();
+          if (!email || email.indexOf('@') === -1) {
+            showError('Enter a valid email address.');
+            return;
+          }
+          awaitingOtp = true;
+          emailInput.disabled = true;
+          otpStep.hidden = false;
+          resetBtn.hidden = false;
+          submitLabel.textContent = 'Verify OTP & Open App';
+          otpInput.focus();
+          return;
+        }
+
+        var otp = otpInput.value.trim();
+        if (otp.length !== 6) {
+          showError('Enter a valid 6-digit OTP.');
+          return;
+        }
+        try {
+          var state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+          state.email = emailInput.value.trim();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {}
+        successEl.hidden = false;
+      });
+
+      resetBtn.addEventListener('click', function () {
+        awaitingOtp = false;
+        emailInput.disabled = false;
+        otpStep.hidden = true;
+        resetBtn.hidden = true;
+        successEl.hidden = true;
+        otpInput.value = '';
+        submitLabel.textContent = 'Send 6-Digit Email OTP';
+        clearError();
+        emailInput.focus();
+      });
+    })();
+  </script>
+
+
+</body></html>

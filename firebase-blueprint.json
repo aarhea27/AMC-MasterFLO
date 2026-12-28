@@ -1,0 +1,236 @@
+{
+  "entities": {
+    "UserProgress": {
+      "title": "UserProgress",
+      "description": "Private study progress, streak, XP, answered MCQ history, SRS queue, and completed OSCE stations for a single signed-in candidate.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owning user (immutable)."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "Account email address (private PII, owner-only read)."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional display name for the user account."
+        },
+        "xp": {
+          "type": "number",
+          "description": "Total cumulative XP earned."
+        },
+        "todayXp": {
+          "type": "number",
+          "description": "XP earned on the current study day."
+        },
+        "streak": {
+          "type": "number",
+          "description": "Active daily study streak count."
+        },
+        "freezes": {
+          "type": "number",
+          "description": "Available streak freezes."
+        },
+        "lastActiveDate": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Local ISO date string (YYYY-MM-DD) of last study activity."
+        },
+        "lastGoalDate": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Local ISO date string (YYYY-MM-DD) when the 50 XP daily goal was last completed."
+        },
+        "completedDays": {
+          "type": "array",
+          "description": "Weekday indices completed this week (max 7)."
+        },
+        "answeredMap": {
+          "type": "object",
+          "description": "Map of questionId to { selected, correct, answeredAt }."
+        },
+        "flaggedIds": {
+          "type": "array",
+          "description": "Bounded list of bookmarked question IDs (max 200)."
+        },
+        "srsQueue": {
+          "type": "array",
+          "description": "Bounded list of scheduled spaced-repetition items (max 200)."
+        },
+        "reviewedCards": {
+          "type": "number",
+          "description": "Total flashcard reviews completed."
+        },
+        "completedStationIds": {
+          "type": "array",
+          "description": "Bounded list of completed OSCE station IDs (max 50)."
+        },
+        "topicStats": {
+          "type": "object",
+          "description": "Map of specialty name to { specialty, attempted, correct }."
+        },
+        "bookCompleted": {
+          "type": "object",
+          "description": "Map of reference book trackId to attempted question count."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set once on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated on every write."
+        }
+      },
+      "required": [
+        "ownerId",
+        "email",
+        "xp",
+        "todayXp",
+        "streak",
+        "freezes",
+        "lastActiveDate",
+        "completedDays",
+        "answeredMap",
+        "flaggedIds",
+        "srsQueue",
+        "reviewedCards",
+        "completedStationIds",
+        "topicStats",
+        "bookCompleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GeneratedQuestion": {
+      "title": "GeneratedQuestion",
+      "description": "Immutable AI-generated Australian-guideline MCQ saved under the owning user's subcollection.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owning user (immutable)."
+        },
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique question identifier matching document ID."
+        },
+        "trackId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Reference book track ID."
+        },
+        "specialty": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Medical specialty label."
+        },
+        "pattern": {
+          "type": "string",
+          "maxLength": 40,
+          "enum": [
+            "Diagnosis",
+            "Next Step",
+            "Management",
+            "Investigation",
+            "Prescribing",
+            "Red Flags",
+            "Screening",
+            "Examination",
+            "Ethics & Communication"
+          ],
+          "description": "AMC question pattern category."
+        },
+        "guideline": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Australian guideline source name."
+        },
+        "stem": {
+          "type": "string",
+          "maxLength": 2500,
+          "description": "Clinical vignette stem."
+        },
+        "leadIn": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Single-best-answer question prompt."
+        },
+        "options": {
+          "type": "array",
+          "description": "Exactly 5 options labeled A through E."
+        },
+        "correctOption": {
+          "type": "string",
+          "maxLength": 1,
+          "enum": ["A", "B", "C", "D", "E"],
+          "description": "Correct single-best-answer option letter."
+        },
+        "rationaleTitle": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Heading for guideline rationale."
+        },
+        "rationaleBody": {
+          "type": "string",
+          "maxLength": 2500,
+          "description": "Detailed clinical explanation."
+        },
+        "rationalePoints": {
+          "type": "array",
+          "description": "Bounded list of distractor explanations (max 10)."
+        },
+        "isGenerated": {
+          "type": "boolean",
+          "description": "True for AI-generated fresh MCQs."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set once on creation."
+        }
+      },
+      "required": [
+        "ownerId",
+        "id",
+        "trackId",
+        "specialty",
+        "pattern",
+        "guideline",
+        "stem",
+        "leadIn",
+        "options",
+        "correctOption",
+        "rationaleTitle",
+        "rationaleBody",
+        "rationalePoints",
+        "isGenerated",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProgress" },
+      "description": "Private owner-only study progress document keyed by Firebase Auth UID. No collection listing permitted."
+    },
+    "/users/{userId}/generatedQuestions/{questionId}": {
+      "schema": { "$ref": "#/entities/GeneratedQuestion" },
+      "description": "Subcollection storing immutable AI-generated fresh MCQs owned by the user."
+    }
+  }
+}

@@ -1,0 +1,437 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#00182F">
+  <title>AMC MasterFLO — AMC 2 OSCE</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="b953b9cdb2dc386e===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#136F4A',
+        'on-success': '#FFFFFF',
+        'success-container': '#D4F3E4',
+        'on-success-container': '#083A25',
+        'streak': '#B45309',
+        'on-streak': '#FFFFFF',
+        'streak-container': '#FEF3C7',
+        'on-streak-container': '#78350F',
+        'light-primary': '#00182F',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0F2D4A',
+        'light-on-primary-container': '#D2E4FF',
+        'light-secondary': '#016A6A',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#D8F3F2',
+        'light-on-secondary-container': '#002020',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8F9FF',
+        'light-on-background': '#0D1C2E',
+        'light-surface': '#F8F9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F4FA',
+        'light-surface-container': '#E9EEF7',
+        'light-surface-container-high': '#E0E6F1',
+        'light-on-surface': '#0D1C2E',
+        'light-on-surface-variant': '#43474D',
+        'light-outline': '#74777E',
+        'light-outline-variant': '#C3C6CE',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Newsreader"', 'Georgia', 'serif'],
+        'headline': ['"Newsreader"', 'Georgia', 'serif'],
+        'title': ['"Newsreader"', 'Georgia', 'serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-lg': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-background text-light-on-surface font-body">
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Top Application Bar -->
+    <header class="sticky top-0 z-20 h-14 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-lg flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-headline-md text-light-primary" aria-hidden="true">clinical_notes</span>
+        <span data-design-text-token="title-lg" class="font-title text-title-lg text-light-primary">AMC MasterFLO</span>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm">
+        <span id="header-xp-pill" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-mono text-mono-sm tabular-nums shrink-0" role="status">
+          <span id="header-xp-text" data-design-text-token="mono-sm">0 XP</span>
+        </span>
+        <!-- Duolingo-Style Streak Flame Pill -->
+        <a href="../dashboard/Dashboard.html" id="header-streak-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-streak-container text-on-streak-container font-label text-label-sm shrink-0 hover:opacity-90 transition-opacity duration-state-change">
+          <span class="material-symbols-outlined text-title-md text-streak" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">local_fire_department</span>
+          <span id="header-streak-text" data-design-text-token="label-sm" class="tabular-nums">0d Streak</span>
+        </a>
+        <span id="header-user-email" data-design-text-token="body-sm" class="hidden md:inline font-body text-body-sm text-light-on-surface-variant">candidate@amcprep.org.au</span>
+      </div>
+    </header>
+
+    <!-- Shell Body: Left Rail + Main Content -->
+    <div class="flex-1 flex flex-col md:flex-row">
+
+      <!-- Desktop Navigation Rail -->
+      <aside class="hidden md:flex md:flex-col w-60 shrink-0 bg-light-surface-container-lowest border-r border-light-outline-variant p-gutter-md gap-gutter-xs" aria-label="Primary navigation">
+        <a href="../dashboard/Dashboard.html" class="flex items-center gap-gutter-md px-gutter-md py-3 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg text-left transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">home</span>
+          <span data-design-text-token="label-lg">Home</span>
+        </a>
+        <a href="../qbank-tutor/QBankTutor.html" class="flex items-center gap-gutter-md px-gutter-md py-3 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg text-left transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">quiz</span>
+          <span data-design-text-token="label-lg">QBank</span>
+        </a>
+        <a href="../flashcards/Flashcards.html" class="flex items-center gap-gutter-md px-gutter-md py-3 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg text-left transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">style</span>
+          <span data-design-text-token="label-lg">Flashcards</span>
+        </a>
+        <a href="../books-qbank/BooksQBank.html" class="flex items-center gap-gutter-md px-gutter-md py-3 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg text-left transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">library_books</span>
+          <span data-design-text-token="label-lg">Books</span>
+        </a>
+        <a href="../amc2-osce/Amc2Osce.html" aria-current="page" class="flex items-center gap-gutter-md px-gutter-md py-3 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-label-lg text-left transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">medical_services</span>
+          <span data-design-text-token="label-lg">AMC 2</span>
+        </a>
+        <a href="../dashboard/Dashboard.html#profile" class="flex items-center gap-gutter-md px-gutter-md py-3 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg text-left transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">verified_user</span>
+          <span data-design-text-token="label-lg">Profile</span>
+        </a>
+      </aside>
+
+      <!-- Main OSCE Workspace -->
+      <main class="flex-1 px-gutter-lg md:px-gutter-xl py-gutter-xl pb-24 md:pb-gutter-xl">
+        <div class="max-w-5xl mx-auto flex flex-col gap-gutter-lg">
+
+          <!-- Station Header & Timer Bar -->
+          <header class="flex flex-col gap-gutter-sm">
+            <a href="../dashboard/Dashboard.html" class="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-secondary hover:underline w-fit">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+              <span data-design-text-token="label-md">Back to Dashboard</span>
+            </a>
+
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">AMC 2 OSCE Practice — Station 1 of 20</h1>
+                <p data-design-text-token="body-md" class="font-title text-body-md italic text-light-on-surface-variant">16 assessed (14 scored + 2 pilot) + 4 rest • General Practice Consultation</p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <div class="inline-flex rounded border border-light-outline-variant bg-light-surface-container-lowest p-0.5">
+                  <button type="button" id="phase-reading" class="px-3 py-1 rounded-sm bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">
+                    <span data-design-text-token="label-sm">2m Reading</span>
+                  </button>
+                  <button type="button" id="phase-assess" class="px-3 py-1 rounded-sm text-light-on-surface-variant font-label text-label-sm hover:bg-light-surface-container-low">
+                    <span data-design-text-token="label-sm">8m Assessment</span>
+                  </button>
+                </div>
+
+                <span id="osce-timer" data-design-text-token="mono-sm" class="px-3 py-1.5 rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-sm text-light-primary tabular-nums">02:00</span>
+
+                <!-- COMPONENT: button-primary -->
+                <button id="timer-toggle-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-1.5 px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change">
+                  <span data-design-text-token="label-md">Start Timer</span>
+                </button>
+              </div>
+            </div>
+          </header>
+
+          <!-- Two-Column Station Layout -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 items-start gap-gutter-lg">
+
+            <!-- Left Column: Candidate Brief & Video Debrief -->
+            <section class="lg:col-span-5 flex flex-col gap-gutter-md">
+              <!-- COMPONENT: card-elevated -->
+              <article data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+                <header class="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-light-outline-variant">
+                  <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Candidate Instructions</h2>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-secondary">Scored Station</span>
+                </header>
+
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface text-pretty">
+                  You are a general practitioner in an Australian clinic. Ms Sarah Jenkins, a 34-year-old primary school teacher, presents for a repeat prescription of her combined oral contraceptive pill and mentions recent throbbing headaches.
+                </p>
+
+                <div class="flex flex-col gap-gutter-xs">
+                  <h3 data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Your tasks:</h3>
+                  <ul class="flex flex-col gap-gutter-xs pl-gutter-md list-disc font-body text-body-sm text-light-on-surface-variant">
+                    <li><span data-design-text-token="body-sm">Take a focused headache and migraine-with-aura history.</span></li>
+                    <li><span data-design-text-token="body-sm">Request relevant examination findings (including blood pressure).</span></li>
+                    <li><span data-design-text-token="body-sm">Counsel on safe contraception options per Australian guidelines.</span></li>
+                  </ul>
+                </div>
+
+                <footer class="pt-gutter-sm border-t border-light-outline-variant">
+                  <button id="video-toggle-btn" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-title-md text-light-secondary" aria-hidden="true">smart_display</span>
+                    <span data-design-text-token="label-md">Video Explanation &amp; Marking Guide</span>
+                  </button>
+                </footer>
+              </article>
+
+              <article id="video-panel" hidden class="bg-light-surface-container-low border border-light-outline-variant rounded p-gutter-lg flex flex-col gap-gutter-xs">
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-primary">Examiner Debrief &amp; Marking Guide</h3>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-pretty">
+                  Key pass criteria (9/14 threshold): screen for visual aura before headache onset (UKMEC / Australian Category 4 contraindication to oestrogen-containing COCP), check BP, and offer progestogen-only or LARC alternatives.
+                </p>
+              </article>
+            </section>
+
+            <!-- Right Column: Voice + Text Consultation -->
+            <section class="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-lg flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-light-outline-variant">
+                <div class="flex flex-col gap-0.5">
+                  <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Ms Sarah Jenkins — Simulated Patient</h2>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Voice + Text Consultation</p>
+                </div>
+                <button id="voice-btn" type="button" aria-pressed="false" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm hover:bg-light-secondary hover:text-light-on-secondary transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">mic</span>
+                  <span id="voice-label" data-design-text-token="label-sm">Voice Ready</span>
+                </button>
+              </header>
+
+              <!-- Transcript -->
+              <div id="osce-transcript" class="flex flex-col gap-gutter-sm min-h-64 max-h-96 overflow-y-auto pr-gutter-xs">
+                <div class="bg-light-surface-container-low rounded p-gutter-md flex flex-col gap-gutter-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-secondary">Ms Sarah Jenkins</span>
+                  <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">
+                    &#34;Hi Doctor, I just need a repeat script for my pill. I&#39;ve been getting a few bad headaches after school lately, so I thought I&#39;d mention them too.&#34;
+                  </p>
+                </div>
+              </div>
+
+              <!-- Composer -->
+              <form id="osce-form" class="flex items-center gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+                <label class="sr-only" for="osce-input">Ask the patient a question</label>
+                <input id="osce-input" type="text" placeholder="Ask about headache onset, visual aura, or BP..." class="flex-1 rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-secondary focus:ring-2 focus:ring-light-secondary/20 focus:outline-none">
+                <button type="submit" class="inline-flex items-center justify-center gap-1.5 px-gutter-md py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors duration-state-change shrink-0">
+                  <span data-design-text-token="label-md">Send</span>
+                </button>
+              </form>
+            </section>
+          </div>
+
+          <!-- Mandatory Clinical Disclaimer -->
+          <footer class="pt-gutter-md border-t border-light-outline-variant">
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-center text-pretty">
+              For exam preparation only. Not medical advice. Always follow current Australian guidelines and your supervising clinicians.
+            </p>
+          </footer>
+        </div>
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-20 bg-light-surface-container-lowest border-t border-light-outline-variant grid grid-cols-6" aria-label="Mobile navigation">
+      <a href="../dashboard/Dashboard.html" class="flex flex-col items-center justify-center py-2 gap-0.5 text-light-on-surface-variant font-label text-label-sm">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">home</span>
+        <span data-design-text-token="label-sm">Home</span>
+      </a>
+      <a href="../qbank-tutor/QBankTutor.html" class="flex flex-col items-center justify-center py-2 gap-0.5 text-light-on-surface-variant font-label text-label-sm">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">quiz</span>
+        <span data-design-text-token="label-sm">QBank</span>
+      </a>
+      <a href="../flashcards/Flashcards.html" class="flex flex-col items-center justify-center py-2 gap-0.5 text-light-on-surface-variant font-label text-label-sm">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">style</span>
+        <span data-design-text-token="label-sm">Cards</span>
+      </a>
+      <a href="../books-qbank/BooksQBank.html" class="flex flex-col items-center justify-center py-2 gap-0.5 text-light-on-surface-variant font-label text-label-sm">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">library_books</span>
+        <span data-design-text-token="label-sm">Books</span>
+      </a>
+      <a href="../amc2-osce/Amc2Osce.html" class="flex flex-col items-center justify-center py-2 gap-0.5 text-light-secondary font-label text-label-sm">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">medical_services</span>
+        <span data-design-text-token="label-sm">AMC 2</span>
+      </a>
+      <a href="../dashboard/Dashboard.html#profile" class="flex flex-col items-center justify-center py-2 gap-0.5 text-light-on-surface-variant font-label text-label-sm">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">verified_user</span>
+        <span data-design-text-token="label-sm">Profile</span>
+      </a>
+    </nav>
+  </div>
+
+  <script>
+    (function () {
+      var timerEl = document.getElementById('osce-timer');
+      var toggleBtn = document.getElementById('timer-toggle-btn');
+      var phaseReading = document.getElementById('phase-reading');
+      var phaseAssess = document.getElementById('phase-assess');
+      var videoBtn = document.getElementById('video-toggle-btn');
+      var videoPanel = document.getElementById('video-panel');
+      var voiceBtn = document.getElementById('voice-btn');
+      var voiceLabel = document.getElementById('voice-label');
+      var form = document.getElementById('osce-form');
+      var input = document.getElementById('osce-input');
+      var transcript = document.getElementById('osce-transcript');
+
+      var remaining = 120;
+      var running = false;
+      var intervalId = null;
+
+      function renderTime() {
+        var m = String(Math.floor(remaining / 60)).padStart(2, '0');
+        var s = String(remaining % 60).padStart(2, '0');
+        timerEl.textContent = m + ':' + s;
+      }
+
+      function setPhase(seconds, activeBtn, inactiveBtn) {
+        running = false;
+        if (intervalId) clearInterval(intervalId);
+        toggleBtn.querySelector('span').textContent = 'Start Timer';
+        remaining = seconds;
+        renderTime();
+        activeBtn.classList.add('bg-light-secondary-container', 'text-light-on-secondary-container');
+        activeBtn.classList.remove('text-light-on-surface-variant', 'hover:bg-light-surface-container-low');
+        inactiveBtn.classList.remove('bg-light-secondary-container', 'text-light-on-secondary-container');
+        inactiveBtn.classList.add('text-light-on-surface-variant', 'hover:bg-light-surface-container-low');
+      }
+
+      phaseReading.addEventListener('click', function () {
+        setPhase(120, phaseReading, phaseAssess);
+      });
+      phaseAssess.addEventListener('click', function () {
+        setPhase(480, phaseAssess, phaseReading);
+      });
+
+      toggleBtn.addEventListener('click', function () {
+        if (running) {
+          running = false;
+          clearInterval(intervalId);
+          toggleBtn.querySelector('span').textContent = 'Resume Timer';
+        } else {
+          running = true;
+          toggleBtn.querySelector('span').textContent = 'Pause Timer';
+          intervalId = setInterval(function () {
+            if (remaining > 0) {
+              remaining -= 1;
+              renderTime();
+            } else {
+              running = false;
+              clearInterval(intervalId);
+              toggleBtn.querySelector('span').textContent = 'Time Up';
+            }
+          }, 1000);
+        }
+      });
+
+      videoBtn.addEventListener('click', function () {
+        videoPanel.hidden = !videoPanel.hidden;
+      });
+
+      voiceBtn.addEventListener('click', function () {
+        var active = voiceBtn.getAttribute('aria-pressed') === 'true';
+        voiceBtn.setAttribute('aria-pressed', active ? 'false' : 'true');
+        voiceLabel.textContent = active ? 'Voice Ready' : 'Listening...';
+      });
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var text = input.value.trim();
+        if (!text) return;
+
+        var you = document.createElement('div');
+        you.className = 'bg-light-surface-container-low rounded p-gutter-md flex flex-col gap-gutter-xs ml-8';
+        you.innerHTML = '<span data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary">Candidate (You)</span><p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface"></p>';
+        you.querySelector('p').textContent = text;
+        transcript.appendChild(you);
+
+        var reply = document.createElement('div');
+        reply.className = 'bg-light-secondary-container/40 rounded p-gutter-md flex flex-col gap-gutter-xs mr-8';
+        reply.innerHTML = '<span data-design-text-token="label-sm" class="font-label text-label-sm text-light-secondary">Ms Sarah Jenkins</span><p data-design-text-token="body-md" class="font-body text-body-md italic text-light-on-surface"></p>';
+        reply.querySelector('p').textContent = 'Yes, actually — about 20 minutes before the headache starts, I sometimes see shimmering zig-zag lines in my vision, and I feel a bit nauseous.';
+        transcript.appendChild(reply);
+
+        input.value = '';
+        transcript.scrollTop = transcript.scrollHeight;
+      });
+
+      try {
+        var s = JSON.parse(localStorage.getItem('amc_masterflo_app_v1') || '{}');
+        var xp = s.xp || 0;
+        var streak = xp >= 50 ? Math.max(1, s.streak || 1) : (s.streak || 0);
+        var hXp = document.getElementById('header-xp-text');
+        var hSt = document.getElementById('header-streak-text');
+        if (hXp) hXp.textContent = xp + ' XP';
+        if (hSt) hSt.textContent = streak + 'd Streak';
+        if (s.email) {
+          var em = document.getElementById('header-user-email');
+          if (em) em.textContent = s.email;
+        }
+      } catch (err) {}
+    })();
+  </script>
+
+
+</body></html>

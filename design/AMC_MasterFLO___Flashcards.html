@@ -1,0 +1,450 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#00182F">
+  <title>AMC MasterFLO — Flashcards</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="b953b9cdb2dc386e===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#136F4A',
+        'on-success': '#FFFFFF',
+        'success-container': '#D4F3E4',
+        'on-success-container': '#083A25',
+        'streak': '#B45309',
+        'on-streak': '#FFFFFF',
+        'streak-container': '#FEF3C7',
+        'on-streak-container': '#78350F',
+        'light-primary': '#00182F',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0F2D4A',
+        'light-on-primary-container': '#D2E4FF',
+        'light-secondary': '#016A6A',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#D8F3F2',
+        'light-on-secondary-container': '#002020',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8F9FF',
+        'light-on-background': '#0D1C2E',
+        'light-surface': '#F8F9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F4FA',
+        'light-surface-container': '#E9EEF7',
+        'light-surface-container-high': '#E0E6F1',
+        'light-on-surface': '#0D1C2E',
+        'light-on-surface-variant': '#43474D',
+        'light-outline': '#74777E',
+        'light-outline-variant': '#C3C6CE',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Newsreader"', 'Georgia', 'serif'],
+        'headline': ['"Newsreader"', 'Georgia', 'serif'],
+        'title': ['"Newsreader"', 'Georgia', 'serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-lg': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-background text-light-on-surface font-body">
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Top Application Bar -->
+    <header class="sticky top-0 z-20 h-14 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-lg flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-headline-md text-light-primary" aria-hidden="true">clinical_notes</span>
+        <span data-design-text-token="title-lg" class="font-title text-title-lg text-light-primary">AMC MasterFLO</span>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm">
+        <span id="header-xp-pill" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-mono text-mono-sm tabular-nums shrink-0" role="status">
+          <span id="header-xp-text" data-design-text-token="mono-sm">0 XP</span>
+        </span>
+        <!-- Duolingo-Style Streak Flame Pill -->
+        <a href="../dashboard/Dashboard.html" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-streak-container text-on-streak-container font-label text-label-sm shrink-0 hover:opacity-90 transition-opacity duration-state-change" title="Daily study streak">
+          <span class="material-symbols-outlined text-title-md text-streak" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">local_fire_department</span>
+          <span id="header-streak-text" data-design-text-token="label-sm" class="tabular-nums">0d Streak</span>
+        </a>
+        <span id="header-user-email" data-design-text-token="body-sm" class="hidden md:inline font-body text-body-sm text-light-on-surface-variant">candidate@amcprep.org.au</span>
+      </div>
+    </header>
+
+    <!-- Shell Body: Left Rail + Main Content -->
+    <div class="flex-1 flex flex-col md:flex-row">
+
+      <!-- Desktop Navigation Rail -->
+      <aside class="hidden md:flex md:flex-col w-60 shrink-0 bg-light-surface-container-lowest border-r border-light-outline-variant p-gutter-md gap-gutter-xs" aria-label="Primary navigation">
+        <a href="../dashboard/Dashboard.html" class="flex items-center gap-gutter-md px-gutter-md py-3 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg text-left transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">home</span>
+          <span data-design-text-token="label-lg">Home</span>
+        </a>
+        <a href="../qbank-tutor/QBankTutor.html" class="flex items-center gap-gutter-md px-gutter-md py-3 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg text-left transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">quiz</span>
+          <span data-design-text-token="label-lg">QBank</span>
+        </a>
+        <a href="../flashcards/Flashcards.html" aria-current="page" class="flex items-center gap-gutter-md px-gutter-md py-3 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-label-lg text-left transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">style</span>
+          <span data-design-text-token="label-lg">Flashcards</span>
+        </a>
+        <a href="../books-qbank/BooksQBank.html" class="flex items-center gap-gutter-md px-gutter-md py-3 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg text-left transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">library_books</span>
+          <span data-design-text-token="label-lg">Books</span>
+        </a>
+        <a href="../amc2-osce/Amc2Osce.html" class="flex items-center gap-gutter-md px-gutter-md py-3 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg text-left transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">medical_services</span>
+          <span data-design-text-token="label-lg">AMC 2</span>
+        </a>
+        <a href="../dashboard/Dashboard.html#profile" class="flex items-center gap-gutter-md px-gutter-md py-3 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg text-left transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">verified_user</span>
+          <span data-design-text-token="label-lg">Profile</span>
+        </a>
+      </aside>
+
+      <!-- Main Flashcards Workspace -->
+      <main class="flex-1 px-gutter-lg md:px-gutter-xl py-gutter-xl pb-24 md:pb-gutter-xl">
+        <div class="max-w-5xl mx-auto flex flex-col gap-gutter-xl">
+
+          <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <a href="../dashboard/Dashboard.html" class="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-secondary hover:underline w-fit">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+                <span data-design-text-token="label-md">Back to Dashboard</span>
+              </a>
+              <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Flashcards &amp; SRS Queue</h1>
+              <p data-design-text-token="body-md" class="font-title text-body-md italic text-light-on-surface-variant">
+                Active-recall decks powered by dual FSRS + SM-2 spaced repetition. Press Space to flip.
+              </p>
+            </div>
+
+            <div class="flex items-center gap-gutter-sm">
+              <span id="session-xp" data-design-text-token="mono-sm" class="px-3 py-1.5 rounded-full bg-streak-container text-on-streak-container font-mono text-mono-sm tabular-nums">+0 XP</span>
+              <span id="card-counter" data-design-text-token="mono-sm" class="px-3 py-1.5 rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-sm text-light-on-surface tabular-nums">Card 1 / 4</span>
+            </div>
+          </header>
+
+          <!-- Interactive Flip Flashcard -->
+          <section class="flex flex-col gap-gutter-md" aria-label="Active flashcard">
+            <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-sm p-gutter-xl flex flex-col gap-gutter-lg">
+              <header class="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-light-outline-variant">
+                <span id="fc-deck-tag" data-design-text-token="label-sm" class="px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">John Murtagh&#39;s GP • Red Flags</span>
+                <span id="fc-side-badge" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Front (Prompt)</span>
+              </header>
+
+              <!-- Front -->
+              <div id="fc-front" class="min-h-40 flex flex-col justify-center gap-gutter-sm">
+                <h2 id="fc-question" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-primary text-balance">
+                  Murtagh&#39;s Seven Masquerades: Name all 7 conditions that commonly masquerade as other illnesses in general practice.
+                </h2>
+                <p id="fc-hint" data-design-text-token="body-sm" class="font-body text-body-sm italic text-light-on-surface-variant">
+                  Think through endocrine, haematological, psychiatric, and musculoskeletal causes before revealing.
+                </p>
+              </div>
+
+              <!-- Back (hidden until revealed) -->
+              <div id="fc-back" hidden class="min-h-40 bg-light-surface-container-low rounded p-gutter-lg flex flex-col justify-center gap-gutter-sm">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-secondary">Clinical Answer</span>
+                <p id="fc-answer" data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface text-pretty">
+                  1. Depression • 2. Diabetes mellitus • 3. Drugs (iatrogenic) • 4. Anaemia • 5. Thyroid disease • 6. Spinal dysfunction • 7. Urinary tract infection (UTI).
+                </p>
+              </div>
+
+              <footer class="pt-gutter-sm border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-gutter-md">
+                <button id="reveal-btn" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">flip</span>
+                  <span data-design-text-token="label-lg">Reveal Answer</span>
+                </button>
+
+                <div id="srs-actions" hidden class="flex flex-wrap items-center gap-gutter-sm">
+                  <button type="button" data-rate="Again" class="fc-rate-btn px-3 py-2 rounded border border-light-outline-variant bg-light-error-container/50 text-light-on-error-container font-label text-label-sm hover:bg-light-error-container">
+                    <span data-design-text-token="label-sm">Again (&lt;10m)</span>
+                  </button>
+                  <button type="button" data-rate="Hard" class="fc-rate-btn px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-label text-label-sm hover:bg-light-surface-container">
+                    <span data-design-text-token="label-sm">Hard (1d)</span>
+                  </button>
+                  <button type="button" data-rate="Good" class="fc-rate-btn px-3 py-2 rounded border border-light-secondary bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm hover:bg-light-secondary hover:text-light-on-secondary">
+                    <span data-design-text-token="label-sm">Good (4d)</span>
+                  </button>
+                  <button type="button" data-rate="Easy" class="fc-rate-btn px-3 py-2 rounded border border-light-outline-variant bg-success-container text-on-success-container font-label text-label-sm hover:opacity-90">
+                    <span data-design-text-token="label-sm">Easy (7d)</span>
+                  </button>
+                </div>
+              </footer>
+            </article>
+          </section>
+
+          <!-- Deck Library Grid -->
+          <section class="flex flex-col gap-gutter-md" aria-label="Flashcard decks">
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Available Clinical Decks</h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 items-stretch gap-gutter-md">
+              <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex items-center justify-between gap-gutter-sm">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-secondary">Murtagh 9th Edn</span>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">120 cards</span>
+                  </div>
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Red Flags &amp; Seven Masquerades</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">High-yield diagnostic safety nets for general practice.</p>
+                </div>
+              </article>
+
+              <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex items-center justify-between gap-gutter-sm">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-secondary">eTG &amp; AMH</span>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">240 cards</span>
+                  </div>
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">First-Line Australian Prescribing</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Empirical antibiotics, renal dose adjustments, and pregnancy categories.</p>
+                </div>
+              </article>
+
+              <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex items-center justify-between gap-gutter-sm">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-secondary">RCH Guidelines</span>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">95 cards</span>
+                  </div>
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Acute Paediatrics &amp; Immunisation</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Croup, bronchiolitis, febrile infant, and NIP schedule milestones.</p>
+                </div>
+              </article>
+
+              <article class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex items-center justify-between gap-gutter-sm">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-secondary">RACGP Red Book</span>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">85 cards</span>
+                  </div>
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Preventive Screening Intervals</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Cervical, bowel, breast, and cardiovascular risk screening ages.</p>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <!-- Mandatory Clinical Disclaimer -->
+          <footer class="pt-gutter-md border-t border-light-outline-variant">
+            <p data-design-text-token="body-sm" class="font-body text-body-sm italic text-light-on-surface-variant text-center text-pretty">
+              For exam preparation only. Not medical advice. Always follow current Australian guidelines and your supervising clinicians.
+            </p>
+          </footer>
+        </div>
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-20 bg-light-surface-container-lowest border-t border-light-outline-variant grid grid-cols-6" aria-label="Mobile navigation">
+      <a href="../dashboard/Dashboard.html" class="flex flex-col items-center justify-center py-2 gap-0.5 text-light-on-surface-variant font-label text-label-sm">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">home</span>
+        <span data-design-text-token="label-sm">Home</span>
+      </a>
+      <a href="../qbank-tutor/QBankTutor.html" class="flex flex-col items-center justify-center py-2 gap-0.5 text-light-on-surface-variant font-label text-label-sm">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">quiz</span>
+        <span data-design-text-token="label-sm">QBank</span>
+      </a>
+      <a href="../flashcards/Flashcards.html" class="flex flex-col items-center justify-center py-2 gap-0.5 text-light-secondary font-label text-label-sm">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">style</span>
+        <span data-design-text-token="label-sm">Cards</span>
+      </a>
+      <a href="../books-qbank/BooksQBank.html" class="flex flex-col items-center justify-center py-2 gap-0.5 text-light-on-surface-variant font-label text-label-sm">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">library_books</span>
+        <span data-design-text-token="label-sm">Books</span>
+      </a>
+      <a href="../amc2-osce/Amc2Osce.html" class="flex flex-col items-center justify-center py-2 gap-0.5 text-light-on-surface-variant font-label text-label-sm">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">medical_services</span>
+        <span data-design-text-token="label-sm">AMC 2</span>
+      </a>
+      <a href="../dashboard/Dashboard.html#profile" class="flex flex-col items-center justify-center py-2 gap-0.5 text-light-on-surface-variant font-label text-label-sm">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">verified_user</span>
+        <span data-design-text-token="label-sm">Profile</span>
+      </a>
+    </nav>
+  </div>
+
+  <script>
+    (function () {
+      var STORAGE_KEY = 'amc_masterflo_app_v1';
+      var cards = [
+        {
+          deck: "John Murtagh's GP • Red Flags",
+          q: "Murtagh's Seven Masquerades: Name all 7 conditions that commonly masquerade as other illnesses in general practice.",
+          h: "Think through endocrine, haematological, psychiatric, and musculoskeletal causes before revealing.",
+          a: "1. Depression • 2. Diabetes mellitus • 3. Drugs (iatrogenic) • 4. Anaemia • 5. Thyroid disease • 6. Spinal dysfunction • 7. Urinary tract infection (UTI)."
+        },
+        {
+          deck: "eTG • Respiratory",
+          q: "What is the first-line oral antibiotic for low-severity (mild) community-acquired pneumonia in an adult with no penicillin allergy?",
+          h: "Targets Streptococcus pneumoniae in outpatient Australian care.",
+          a: "Amoxicillin 1 g orally, 8-hourly for 5 to 7 days (add doxycycline or clarithromycin if atypical pathogens suspected)."
+        },
+        {
+          deck: "RCH • Paediatrics",
+          q: "What is the first-line corticosteroid dose for mild-to-moderate viral croup in children?",
+          h: "Single oral dose per Royal Children's Hospital guidelines.",
+          a: "Dexamethasone 0.15 mg/kg orally as a single dose (or Prednisolone 1 mg/kg if dexamethasone unavailable)."
+        },
+        {
+          deck: "RACGP Red Book • Preventive",
+          q: "At what age does Australia's National Bowel Cancer Screening Program begin for asymptomatic average-risk adults?",
+          h: "Updated opt-in age threshold in the RACGP Red Book.",
+          a: "Age 45–49 (opt-in) and routine biennial iFOBT invitation from age 50 to 74."
+        }
+      ];
+
+      var idx = 0;
+      var xp = 0;
+      var deckTag = document.getElementById('fc-deck-tag');
+      var sideBadge = document.getElementById('fc-side-badge');
+      var qEl = document.getElementById('fc-question');
+      var hEl = document.getElementById('fc-hint');
+      var aEl = document.getElementById('fc-answer');
+      var backEl = document.getElementById('fc-back');
+      var revealBtn = document.getElementById('reveal-btn');
+      var srsActions = document.getElementById('srs-actions');
+      var counterEl = document.getElementById('card-counter');
+      var xpEl = document.getElementById('session-xp');
+      var headerXpText = document.getElementById('header-xp-text');
+      var headerStreakText = document.getElementById('header-streak-text');
+
+      function syncHeader() {
+        try {
+          var s = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+          var totalXp = s.xp || 0;
+          var streak = totalXp >= 50 ? Math.max(1, s.streak || 1) : (s.streak || 0);
+          if (headerXpText) headerXpText.textContent = totalXp + ' XP';
+          if (headerStreakText) headerStreakText.textContent = streak + 'd Streak';
+          if (s.email) {
+            var em = document.getElementById('header-user-email');
+            if (em) em.textContent = s.email;
+          }
+        } catch (err) {}
+      }
+
+      syncHeader();
+
+      function renderCard() {
+        var c = cards[idx];
+        deckTag.textContent = c.deck;
+        qEl.textContent = c.q;
+        hEl.textContent = c.h;
+        aEl.textContent = c.a;
+        backEl.hidden = true;
+        srsActions.hidden = true;
+        revealBtn.hidden = false;
+        sideBadge.textContent = 'Front (Prompt)';
+        counterEl.textContent = 'Card ' + (idx + 1) + ' / ' + cards.length;
+      }
+
+      function flipCard() {
+        backEl.hidden = false;
+        srsActions.hidden = false;
+        revealBtn.hidden = true;
+        sideBadge.textContent = 'Back (Answer)';
+      }
+
+      function rateCard() {
+        xp += 5;
+        xpEl.textContent = '+' + xp + ' XP';
+        try {
+          var s = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+          s.xp = (s.xp || 0) + 5;
+          if (s.xp >= 50) s.streak = Math.max(1, s.streak || 0);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+          syncHeader();
+        } catch (err) {}
+        idx = (idx + 1) % cards.length;
+        renderCard();
+      }
+
+      revealBtn.addEventListener('click', flipCard);
+
+      var rateButtons = document.querySelectorAll('.fc-rate-btn');
+      rateButtons.forEach(function (btn) {
+        btn.addEventListener('click', rateCard);
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.code === 'Space' && backEl.hidden) {
+          e.preventDefault();
+          flipCard();
+        } else if (!backEl.hidden && ['1', '2', '3', '4'].indexOf(e.key) !== -1) {
+          rateCard();
+        }
+      });
+    })();
+  </script>
+
+
+</body></html>

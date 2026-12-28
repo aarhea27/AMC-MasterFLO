@@ -1,0 +1,480 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#00182F">
+  <title>AMC MasterFLO — Reference Books QBank</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="b953b9cdb2dc386e===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#136F4A',
+        'on-success': '#FFFFFF',
+        'success-container': '#D4F3E4',
+        'on-success-container': '#083A25',
+        'streak': '#B45309',
+        'on-streak': '#FFFFFF',
+        'streak-container': '#FEF3C7',
+        'on-streak-container': '#78350F',
+        'light-primary': '#00182F',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0F2D4A',
+        'light-on-primary-container': '#D2E4FF',
+        'light-secondary': '#016A6A',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#D8F3F2',
+        'light-on-secondary-container': '#002020',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8F9FF',
+        'light-on-background': '#0D1C2E',
+        'light-surface': '#F8F9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F4FA',
+        'light-surface-container': '#E9EEF7',
+        'light-surface-container-high': '#E0E6F1',
+        'light-on-surface': '#0D1C2E',
+        'light-on-surface-variant': '#43474D',
+        'light-outline': '#74777E',
+        'light-outline-variant': '#C3C6CE',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Newsreader"', 'Georgia', 'serif'],
+        'headline': ['"Newsreader"', 'Georgia', 'serif'],
+        'title': ['"Newsreader"', 'Georgia', 'serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-lg': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-background text-light-on-surface font-body">
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Top Application Bar -->
+    <header class="sticky top-0 z-20 h-14 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-lg flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-headline-md text-light-primary" aria-hidden="true">clinical_notes</span>
+        <span data-design-text-token="title-lg" class="font-title text-title-lg text-light-primary">AMC MasterFLO</span>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm">
+        <span id="header-xp-pill" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-mono text-mono-sm tabular-nums shrink-0" role="status">
+          <span id="header-xp-text" data-design-text-token="mono-sm">0 XP</span>
+        </span>
+        <!-- Duolingo-Style Streak Flame Pill -->
+        <a href="../dashboard/Dashboard.html" id="header-streak-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-streak-container text-on-streak-container font-label text-label-sm shrink-0 hover:opacity-90 transition-opacity duration-state-change">
+          <span class="material-symbols-outlined text-title-md text-streak" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">local_fire_department</span>
+          <span id="header-streak-text" data-design-text-token="label-sm" class="tabular-nums">0d Streak</span>
+        </a>
+        <span id="header-user-email" data-design-text-token="body-sm" class="hidden md:inline font-body text-body-sm text-light-on-surface-variant">candidate@amcprep.org.au</span>
+      </div>
+    </header>
+
+    <!-- Shell Body: Left Rail + Main Content -->
+    <div class="flex-1 flex flex-col md:flex-row">
+
+      <!-- Desktop Navigation Rail -->
+      <aside class="hidden md:flex md:flex-col w-60 shrink-0 bg-light-surface-container-lowest border-r border-light-outline-variant p-gutter-md gap-gutter-xs" aria-label="Primary navigation">
+        <a href="../dashboard/Dashboard.html" class="flex items-center gap-gutter-md px-gutter-md py-3 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg text-left transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">home</span>
+          <span data-design-text-token="label-lg">Home</span>
+        </a>
+        <a href="../qbank-tutor/QBankTutor.html" class="flex items-center gap-gutter-md px-gutter-md py-3 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg text-left transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">quiz</span>
+          <span data-design-text-token="label-lg">QBank</span>
+        </a>
+        <a href="../flashcards/Flashcards.html" class="flex items-center gap-gutter-md px-gutter-md py-3 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg text-left transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">style</span>
+          <span data-design-text-token="label-lg">Flashcards</span>
+        </a>
+        <a href="../books-qbank/BooksQBank.html" aria-current="page" class="flex items-center gap-gutter-md px-gutter-md py-3 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-label-lg text-left transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">library_books</span>
+          <span data-design-text-token="label-lg">Books</span>
+        </a>
+        <a href="../amc2-osce/Amc2Osce.html" class="flex items-center gap-gutter-md px-gutter-md py-3 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg text-left transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">medical_services</span>
+          <span data-design-text-token="label-lg">AMC 2</span>
+        </a>
+        <a href="../dashboard/Dashboard.html#profile" class="flex items-center gap-gutter-md px-gutter-md py-3 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg text-left transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">verified_user</span>
+          <span data-design-text-token="label-lg">Profile</span>
+        </a>
+      </aside>
+
+      <!-- Main Books QBank Workspace -->
+      <main class="flex-1 px-gutter-lg md:px-gutter-xl py-gutter-xl pb-24 md:pb-gutter-xl">
+        <div class="max-w-5xl mx-auto flex flex-col gap-gutter-xl">
+
+          <header class="flex flex-col gap-gutter-sm">
+            <a href="../dashboard/Dashboard.html" class="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-secondary hover:underline w-fit">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+              <span data-design-text-token="label-md">Back to Dashboard</span>
+            </a>
+
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Reference Books QBank</h1>
+                <p data-design-text-token="body-md" class="font-title text-body-md italic text-light-on-surface-variant max-w-prose">
+                  Dedicated question tracks across 10 core Australian clinical references, anchored by John Murtagh&#39;s General Practice (9th Edn).
+                </p>
+              </div>
+
+              <!-- Search Filter -->
+              <label class="w-full md:w-72 flex flex-col gap-gutter-xs">
+                <span class="sr-only">Filter reference books</span>
+                <div class="relative flex items-center">
+                  <span class="material-symbols-outlined text-title-lg text-light-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+                  <input id="book-search" type="search" placeholder="Filter books or guidelines..." class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest pl-10 pr-gutter-md py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-secondary focus:ring-2 focus:ring-light-secondary/20 focus:outline-none">
+                </div>
+              </label>
+            </div>
+          </header>
+
+          <!-- Featured Free Track: John Murtagh -->
+          <!-- COMPONENT: card-action -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-light-surface-container-lowest border border-light-secondary rounded-md p-gutter-xl flex flex-col gap-gutter-md">
+            <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span data-design-text-token="label-sm" class="px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">FREE Track</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">620 MCQs</span>
+              </div>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-secondary">0 / 620 completed</span>
+            </header>
+
+            <div class="flex flex-col gap-gutter-xs max-w-prose">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-primary">John Murtagh&#39;s General Practice (9th Edn)</h2>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">
+                5-question Safe Diagnostic Strategy, Red Flags &amp; Seven Masquerades (depression, diabetes, drugs, anaemia, thyroid, spinal dysfunction, UTI).
+              </p>
+            </div>
+
+            <footer class="flex flex-wrap items-center gap-gutter-sm pt-gutter-xs">
+              <a href="../qbank-tutor/QBankTutor.html" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_arrow</span>
+                <span data-design-text-token="label-lg">Start Murtagh 5-Question Drill</span>
+              </a>
+              <button id="masquerades-toggle" type="button" class="inline-flex items-center justify-center px-gutter-md py-2.5 rounded bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container transition-colors duration-state-change">
+                <span data-design-text-token="label-md">Preview Diagnostic Framework</span>
+              </button>
+            </footer>
+
+            <div id="masquerades-panel" hidden class="bg-light-surface-container-low rounded p-gutter-md flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Murtagh 5-Question Safe Diagnostic Strategy</span>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+                1. Probability diagnosis • 2. Serious disorders not to be missed • 3. Pitfalls • 4. Seven masquerades • 5. Is the patient trying to tell me something else?
+              </p>
+            </div>
+          </article>
+
+          <!-- All 10 Reference Book Tracks -->
+          <section class="flex flex-col gap-gutter-md" aria-label="All 10 reference book tracks">
+            <div class="flex items-center justify-between">
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">All 10 Reference Book Tracks</h2>
+              <span id="track-count" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">10 tracks</span>
+            </div>
+
+            <div id="books-grid" class="grid grid-cols-1 md:grid-cols-2 items-stretch gap-gutter-md">
+              <article data-book-title="john murtagh general practice 9th edn" class="book-card h-full bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-lg flex flex-col justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex items-center justify-between gap-gutter-sm">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-secondary">Track 01 • Free</span>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">620 MCQs</span>
+                  </div>
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">John Murtagh&#39;s General Practice (9th Edn)</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Safe Diagnostic Strategy, Red Flags &amp; Seven Masquerades.</p>
+                </div>
+                <a href="../qbank-tutor/QBankTutor.html" class="inline-flex items-center gap-1 font-label text-label-md text-light-primary hover:underline w-fit">
+                  <span data-design-text-token="label-md">Open QBank Track</span>
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+                </a>
+              </article>
+
+              <article data-book-title="therapeutic guidelines etg antibiotic cardiovascular" class="book-card h-full bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-lg flex flex-col justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex items-center justify-between gap-gutter-sm">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Track 02 • Guidelines</span>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">740 MCQs</span>
+                  </div>
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Therapeutic Guidelines (eTG Complete)</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">First-line Australian prescribing across Antibiotic, Cardiovascular, and Neurology.</p>
+                </div>
+                <a href="../qbank-tutor/QBankTutor.html" class="inline-flex items-center gap-1 font-label text-label-md text-light-primary hover:underline w-fit">
+                  <span data-design-text-token="label-md">Open QBank Track</span>
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+                </a>
+              </article>
+
+              <article data-book-title="racgp red book preventive activities general practice" class="book-card h-full bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-lg flex flex-col justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex items-center justify-between gap-gutter-sm">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Track 03 • Preventive</span>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">410 MCQs</span>
+                  </div>
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">RACGP Red Book (Preventive Activities)</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Cancer screening intervals, immunisations, and cardiovascular risk assessment.</p>
+                </div>
+                <a href="../qbank-tutor/QBankTutor.html" class="inline-flex items-center gap-1 font-label text-label-md text-light-primary hover:underline w-fit">
+                  <span data-design-text-token="label-md">Open QBank Track</span>
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+                </a>
+              </article>
+
+              <article data-book-title="australian medicines handbook amh pharmacology" class="book-card h-full bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-lg flex flex-col justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex items-center justify-between gap-gutter-sm">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Track 04 • Pharmacology</span>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">480 MCQs</span>
+                  </div>
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Australian Medicines Handbook (AMH)</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-balance">Drug interactions, renal dosing adjustments, pregnancy categories, and adverse effects.</p>
+                </div>
+                <a href="../qbank-tutor/QBankTutor.html" class="inline-flex items-center gap-1 font-label text-label-md text-light-primary hover:underline w-fit">
+                  <span data-design-text-token="label-md">Open QBank Track</span>
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+                </a>
+              </article>
+
+              <article data-book-title="rch royal children hospital clinical practice guidelines paediatrics" class="book-card h-full bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-lg flex flex-col justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex items-center justify-between gap-gutter-sm">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Track 05 • Paediatrics</span>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">520 MCQs</span>
+                  </div>
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">RCH Clinical Practice Guidelines</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Acute paediatrics, croup, bronchiolitis, febrile child, and fluid resuscitation.</p>
+                </div>
+                <a href="../qbank-tutor/QBankTutor.html" class="inline-flex items-center gap-1 font-label text-label-md text-light-primary hover:underline w-fit">
+                  <span data-design-text-token="label-md">Open QBank Track</span>
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+                </a>
+              </article>
+
+              <article data-book-title="amc anthology of medical conditions" class="book-card h-full bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-lg flex flex-col justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex items-center justify-between gap-gutter-sm">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Track 06 • AMC Core</span>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">650 MCQs</span>
+                  </div>
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">AMC Anthology of Medical Conditions</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">High-yield AMC 1 clinical presentations across Medicine, Surgery, and O&amp;G.</p>
+                </div>
+                <a href="../qbank-tutor/QBankTutor.html" class="inline-flex items-center gap-1 font-label text-label-md text-light-primary hover:underline w-fit">
+                  <span data-design-text-token="label-md">Open QBank Track</span>
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+                </a>
+              </article>
+
+              <article data-book-title="amc handbook of multiple choice questions" class="book-card h-full bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-lg flex flex-col justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex items-center justify-between gap-gutter-sm">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Track 07 • AMC 1</span>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">590 MCQs</span>
+                  </div>
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">AMC Handbook of Multiple Choice Questions</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Annotated AMC-style stems calibrated to computer-adaptive difficulty.</p>
+                </div>
+                <a href="../qbank-tutor/QBankTutor.html" class="inline-flex items-center gap-1 font-label text-label-md text-light-primary hover:underline w-fit">
+                  <span data-design-text-token="label-md">Open QBank Track</span>
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+                </a>
+              </article>
+
+              <article data-book-title="amc handbook of clinical assessment osce" class="book-card h-full bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-lg flex flex-col justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex items-center justify-between gap-gutter-sm">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Track 08 • AMC 2</span>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">380 MCQs</span>
+                  </div>
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">AMC Handbook of Clinical Assessment</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">OSCE checklists, communication frameworks, and physical examination stations.</p>
+                </div>
+                <a href="../amc2-osce/Amc2Osce.html" class="inline-flex items-center gap-1 font-label text-label-md text-light-primary hover:underline w-fit">
+                  <span data-design-text-token="label-md">Open OSCE Track</span>
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+                </a>
+              </article>
+
+              <article data-book-title="talley oconnor clinical examination" class="book-card h-full bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-lg flex flex-col justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex items-center justify-between gap-gutter-sm">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Track 09 • Examination</span>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">440 MCQs</span>
+                  </div>
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Talley &amp; O&#39;Connor&#39;s Clinical Examination</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Bedside signs, cardiovascular/respiratory murmurs, and neurological localisation.</p>
+                </div>
+                <a href="../qbank-tutor/QBankTutor.html" class="inline-flex items-center gap-1 font-label text-label-md text-light-primary hover:underline w-fit">
+                  <span data-design-text-token="label-md">Open QBank Track</span>
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+                </a>
+              </article>
+
+              <article data-book-title="ranzcp ranzcog psychiatry obstetrics gynaecology" class="book-card h-full bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-lg flex flex-col justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex items-center justify-between gap-gutter-sm">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Track 10 • Specialty</span>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">460 MCQs</span>
+                  </div>
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">RANZCOG &amp; RANZCP Clinical Guidelines</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-balance">Antenatal screening, obstetric emergencies, mood disorders, and Mental Health Act.</p>
+                </div>
+                <a href="../qbank-tutor/QBankTutor.html" class="inline-flex items-center gap-1 font-label text-label-md text-light-primary hover:underline w-fit">
+                  <span data-design-text-token="label-md">Open QBank Track</span>
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+                </a>
+              </article>
+            </div>
+          </section>
+
+          <!-- Mandatory Clinical Disclaimer -->
+          <footer class="pt-gutter-md border-t border-light-outline-variant">
+            <p data-design-text-token="body-sm" class="font-body text-body-sm italic text-light-on-surface-variant text-center text-pretty">
+              For exam preparation only. Not medical advice. Always follow current Australian guidelines and your supervising clinicians.
+            </p>
+          </footer>
+        </div>
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-20 bg-light-surface-container-lowest border-t border-light-outline-variant grid grid-cols-6" aria-label="Mobile navigation">
+      <a href="../dashboard/Dashboard.html" class="flex flex-col items-center justify-center py-2 gap-0.5 text-light-on-surface-variant font-label text-label-sm">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">home</span>
+        <span data-design-text-token="label-sm">Home</span>
+      </a>
+      <a href="../qbank-tutor/QBankTutor.html" class="flex flex-col items-center justify-center py-2 gap-0.5 text-light-on-surface-variant font-label text-label-sm">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">quiz</span>
+        <span data-design-text-token="label-sm">QBank</span>
+      </a>
+      <a href="../flashcards/Flashcards.html" class="flex flex-col items-center justify-center py-2 gap-0.5 text-light-on-surface-variant font-label text-label-sm">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">style</span>
+        <span data-design-text-token="label-sm">Cards</span>
+      </a>
+      <a href="../books-qbank/BooksQBank.html" class="flex flex-col items-center justify-center py-2 gap-0.5 text-light-secondary font-label text-label-sm">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">library_books</span>
+        <span data-design-text-token="label-sm">Books</span>
+      </a>
+      <a href="../amc2-osce/Amc2Osce.html" class="flex flex-col items-center justify-center py-2 gap-0.5 text-light-on-surface-variant font-label text-label-sm">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">medical_services</span>
+        <span data-design-text-token="label-sm">AMC 2</span>
+      </a>
+      <a href="../dashboard/Dashboard.html#profile" class="flex flex-col items-center justify-center py-2 gap-0.5 text-light-on-surface-variant font-label text-label-sm">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">verified_user</span>
+        <span data-design-text-token="label-sm">Profile</span>
+      </a>
+    </nav>
+  </div>
+
+  <script>
+    (function () {
+      var STORAGE_KEY = 'amc_masterflo_app_v1';
+      try {
+        var s = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        var xp = s.xp || 0;
+        var streak = xp >= 50 ? Math.max(1, s.streak || 1) : (s.streak || 0);
+        var hXp = document.getElementById('header-xp-text');
+        var hSt = document.getElementById('header-streak-text');
+        if (hXp) hXp.textContent = xp + ' XP';
+        if (hSt) hSt.textContent = streak + 'd Streak';
+        if (s.email) {
+          var em = document.getElementById('header-user-email');
+          if (em) em.textContent = s.email;
+        }
+      } catch (err) {}
+
+      var searchInput = document.getElementById('book-search');
+      var cards = document.querySelectorAll('.book-card');
+      var countEl = document.getElementById('track-count');
+      var toggleBtn = document.getElementById('masquerades-toggle');
+      var panel = document.getElementById('masquerades-panel');
+
+      toggleBtn.addEventListener('click', function () {
+        panel.hidden = !panel.hidden;
+      });
+
+      searchInput.addEventListener('input', function () {
+        var q = searchInput.value.trim().toLowerCase();
+        var visible = 0;
+        cards.forEach(function (card) {
+          var haystack = (card.getAttribute('data-book-title') + ' ' + card.textContent).toLowerCase();
+          var match = !q || haystack.indexOf(q) !== -1;
+          card.hidden = !match;
+          if (match) visible += 1;
+        });
+        countEl.textContent = visible + (visible === 1 ? ' track' : ' tracks');
+      });
+    })();
+  </script>
+
+
+</body></html>

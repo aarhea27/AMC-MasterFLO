@@ -1,0 +1,262 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Global Reusable Primitives ----
+    function isValidId(id) {
+      return id is string
+        && id.size() > 0
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBoundedString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isNonNegNumber(val, maxVal) {
+      return (val is int || val is float) && val >= 0 && val <= maxVal;
+    }
+
+    function isValidStringList(val, maxLen) {
+      return val is list
+        && val.size() <= maxLen
+        && (val.size() == 0 || (val[0] is string && val[0].size() <= 128));
+    }
+
+    function isValidNumberList(val, maxLen) {
+      return val is list
+        && val.size() <= maxLen
+        && (val.size() == 0 || val[0] is int || val[0] is float);
+    }
+
+    function isValidMapList(val, maxLen) {
+      return val is list
+        && val.size() <= maxLen
+        && (val.size() == 0 || val[0] is map);
+    }
+
+    // ---- Validation Blueprints ----
+    function isValidUserProgress(data) {
+      let requiredKeys = [
+        'ownerId',
+        'email',
+        'xp',
+        'todayXp',
+        'streak',
+        'freezes',
+        'lastActiveDate',
+        'completedDays',
+        'answeredMap',
+        'flaggedIds',
+        'srsQueue',
+        'reviewedCards',
+        'completedStationIds',
+        'topicStats',
+        'bookCompleted',
+        'createdAt',
+        'updatedAt'
+      ];
+      let allowedKeys = [
+        'ownerId',
+        'email',
+        'displayName',
+        'xp',
+        'todayXp',
+        'streak',
+        'freezes',
+        'lastActiveDate',
+        'lastGoalDate',
+        'completedDays',
+        'answeredMap',
+        'flaggedIds',
+        'srsQueue',
+        'reviewedCards',
+        'completedStationIds',
+        'topicStats',
+        'bookCompleted',
+        'createdAt',
+        'updatedAt'
+      ];
+
+      return data.keys().hasAll(requiredKeys)
+        && data.keys().hasOnly(allowedKeys)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isBoundedString(data.email, 254)
+        && (!('displayName' in data) || isBoundedString(data.displayName, 120))
+        && isNonNegNumber(data.xp, 10000000)
+        && isNonNegNumber(data.todayXp, 100000)
+        && isNonNegNumber(data.streak, 100000)
+        && isNonNegNumber(data.freezes, 100)
+        && isBoundedString(data.lastActiveDate, 20)
+        && (!('lastGoalDate' in data) || isBoundedString(data.lastGoalDate, 20))
+        && isValidNumberList(data.completedDays, 7)
+        && data.answeredMap is map && data.answeredMap.size() <= 500
+        && isValidStringList(data.flaggedIds, 200)
+        && isValidMapList(data.srsQueue, 200)
+        && isNonNegNumber(data.reviewedCards, 1000000)
+        && isValidStringList(data.completedStationIds, 50)
+        && data.topicStats is map && data.topicStats.size() <= 100
+        && data.bookCompleted is map && data.bookCompleted.size() <= 30
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isProgressSyncAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly([
+        'email',
+        'displayName',
+        'xp',
+        'todayXp',
+        'streak',
+        'freezes',
+        'lastActiveDate',
+        'lastGoalDate',
+        'completedDays',
+        'answeredMap',
+        'flaggedIds',
+        'srsQueue',
+        'reviewedCards',
+        'completedStationIds',
+        'topicStats',
+        'bookCompleted',
+        'updatedAt'
+      ]);
+    }
+
+    function isValidGeneratedQuestion(data, questionId) {
+      let keys = [
+        'ownerId',
+        'id',
+        'trackId',
+        'specialty',
+        'pattern',
+        'guideline',
+        'stem',
+        'leadIn',
+        'options',
+        'correctOption',
+        'rationaleTitle',
+        'rationaleBody',
+        'rationalePoints',
+        'isGenerated',
+        'createdAt'
+      ];
+      let validPatterns = [
+        'Diagnosis',
+        'Next Step',
+        'Management',
+        'Investigation',
+        'Prescribing',
+        'Red Flags',
+        'Screening',
+        'Examination',
+        'Ethics & Communication'
+      ];
+      let validLetters = ['A', 'B', 'C', 'D', 'E'];
+
+      return data.keys().hasAll(keys)
+        && data.keys().hasOnly(keys)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.id)
+        && data.id == questionId
+        && isValidId(data.trackId)
+        && data.trackId.size() <= 64
+        && isBoundedString(data.specialty, 80)
+        && data.pattern is string && data.pattern in validPatterns
+        && isBoundedString(data.guideline, 160)
+        && isBoundedString(data.stem, 2500) && data.stem.size() > 0
+        && isBoundedString(data.leadIn, 600) && data.leadIn.size() > 0
+        && data.options is list && data.options.size() == 5 && data.options[0] is map
+        && data.correctOption is string && data.correctOption in validLetters
+        && isBoundedString(data.rationaleTitle, 200)
+        && isBoundedString(data.rationaleBody, 2500)
+        && isValidMapList(data.rationalePoints, 10)
+        && data.isGenerated is bool && data.isGenerated == true
+        && data.createdAt is timestamp;
+    }
+
+    // ---- Collection: /users/{userId} (PII & Private Study Progress) ----
+    // No `allow list` — strict owner-only access.
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+
+      allow create: if isVerified()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProgress(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidUserProgress(incoming())
+        && isVerified()
+        && isOwner(userId)
+        && isValidId(userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isProgressSyncAction();
+
+      allow delete: if isVerified() && isOwner(userId) && isValidId(userId);
+
+      // ---- Subcollection: /users/{userId}/generatedQuestions/{questionId} ----
+      match /generatedQuestions/{questionId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(questionId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+
+        allow list: if isOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerified()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(questionId)
+          && isValidGeneratedQuestion(incoming(), questionId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+
+        // Immutable once created
+        allow update: if false;
+
+        allow delete: if isVerified()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(questionId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+      }
+    }
+  }
+}
