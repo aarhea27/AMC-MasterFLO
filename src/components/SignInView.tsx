@@ -19,10 +19,18 @@ import {
 type AuthMode = 'login' | 'signup' | 'reset';
 type PublicPage = 'home' | 'curriculum' | 'osce' | 'handbooks';
 
+interface OverviewStats {
+  attempted: number;
+  accuracyPct: number | null;
+  streak: number;
+  saved: number;
+}
+
 interface SignInViewProps {
   initialEmail?: string;
   unverifiedEmail?: string | null;
   verificationError?: string | null;
+  overviewStats?: OverviewStats;
   onResendVerification?: () => Promise<boolean | void>;
   onCheckVerification?: () => Promise<boolean>;
   onContinueLocalStudy?: () => void;
@@ -92,37 +100,6 @@ const PATHWAYS = [
     ],
     cta: 'Explore Clinical Preparation',
     target: 'osce' as const,
-  },
-];
-
-const OVERVIEW_METRICS = [
-  { value: '120', label: 'Questions attempted' },
-  { value: '78%', label: 'Accuracy' },
-  { value: '8 days', label: 'Study streak' },
-  { value: '24', label: 'Saved questions' },
-];
-
-const EXPLORE_PILLARS = [
-  {
-    title: 'Explore the Curriculum',
-    description:
-      'Browse all subjects, question formats, and learning modules mapped for Australian practice.',
-    cta: 'View Curriculum',
-    target: 'curriculum' as const,
-  },
-  {
-    title: 'OSCE Practice Rooms',
-    description:
-      'Preview structured clinical cases, simulated consultations, and examiner checklists.',
-    cta: 'Open OSCE Rooms',
-    target: 'osce' as const,
-  },
-  {
-    title: 'Primary Handbooks',
-    description:
-      'Reference materials and study guides aligned with key Australian clinical handbooks.',
-    cta: 'Browse Handbooks',
-    target: 'handbooks' as const,
   },
 ];
 
@@ -285,6 +262,7 @@ export function SignInView({
   initialEmail = '',
   unverifiedEmail = null,
   verificationError = null,
+  overviewStats = { attempted: 0, accuracyPct: null, streak: 0, saved: 0 },
   onResendVerification,
   onCheckVerification,
   onContinueLocalStudy,
@@ -991,39 +969,72 @@ export function SignInView({
               </div>
             </section>
 
-            {/* Your Learning Overview (Dashboard Preview) */}
-            <section className="py-12 lg:py-16 border-b border-light-outline-variant">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-                <div className="flex flex-col gap-1.5">
-                  <p className="font-label text-label-md text-light-secondary">Dashboard preview</p>
-                  <h2 className="font-display text-[clamp(1.65rem,2.6vw,2.15rem)] leading-tight font-medium text-light-primary text-balance">
-                    Your Learning Overview
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => openAuth('signup')}
-                  className="self-start sm:self-auto min-h-11 px-5 py-2.5 rounded-xl border border-light-primary/35 text-light-primary font-label text-label-md font-medium inline-flex items-center justify-center hover:bg-light-primary/8 transition-colors whitespace-nowrap shrink-0"
-                >
-                  Create Account
-                </button>
-              </div>
-              <dl className="grid grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-6 border-y border-light-outline-variant py-8">
-                {OVERVIEW_METRICS.map((metric) => (
-                  <div key={metric.label} className="flex flex-col gap-1">
-                    <dd className="font-display text-[clamp(2rem,3.4vw,2.75rem)] leading-none font-normal text-light-primary tabular-nums tracking-tight">
-                      {metric.value}
-                    </dd>
-                    <dt className="font-body text-body-md text-light-on-surface-variant">
-                      {metric.label}
-                    </dt>
+            {/* Your Learning Overview — personalized live study metrics */}
+            {(() => {
+              const hasActivity =
+                overviewStats.attempted > 0 ||
+                overviewStats.saved > 0 ||
+                overviewStats.streak > 0;
+              const liveMetrics = [
+                {
+                  value: overviewStats.attempted.toLocaleString(),
+                  label: 'Questions attempted',
+                },
+                {
+                  value:
+                    overviewStats.accuracyPct === null
+                      ? '—'
+                      : `${overviewStats.accuracyPct}%`,
+                  label: 'Accuracy',
+                },
+                {
+                  value: `${overviewStats.streak} ${overviewStats.streak === 1 ? 'day' : 'days'}`,
+                  label: 'Study streak',
+                },
+                {
+                  value: overviewStats.saved.toLocaleString(),
+                  label: 'Saved questions',
+                },
+              ];
+              return (
+                <section className="py-12 lg:py-16 border-b border-light-outline-variant">
+                  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+                    <div className="flex flex-col gap-1.5">
+                      <p className="font-label text-label-md text-light-secondary">
+                        {hasActivity ? 'Your live progress' : 'Personal study desk'}
+                      </p>
+                      <h2 className="font-display text-[clamp(1.65rem,2.6vw,2.15rem)] leading-tight font-medium text-light-primary text-balance">
+                        Your Learning Overview
+                      </h2>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => openAuth('signup')}
+                      className="self-start sm:self-auto min-h-11 px-5 py-2.5 rounded-xl border border-light-primary/35 text-light-primary font-label text-label-md font-medium inline-flex items-center justify-center hover:bg-light-primary/8 transition-colors whitespace-nowrap shrink-0"
+                    >
+                      Create Account
+                    </button>
                   </div>
-                ))}
-              </dl>
-              <p className="mt-4 font-body text-body-sm italic text-light-on-surface-variant">
-                Illustrative preview — your live stats appear here once you sign in.
-              </p>
-            </section>
+                  <dl className="grid grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-6 border-y border-light-outline-variant py-8">
+                    {liveMetrics.map((metric) => (
+                      <div key={metric.label} className="flex flex-col gap-1">
+                        <dd className="font-display text-[clamp(2rem,3.4vw,2.75rem)] leading-none font-normal text-light-primary tabular-nums tracking-tight">
+                          {metric.value}
+                        </dd>
+                        <dt className="font-body text-body-md text-light-on-surface-variant">
+                          {metric.label}
+                        </dt>
+                      </div>
+                    ))}
+                  </dl>
+                  <p className="mt-4 font-body text-body-sm italic text-light-on-surface-variant">
+                    {hasActivity
+                      ? 'Reflects your real study activity so far.'
+                      : 'Sign in and start practising to populate your live questions attempted, accuracy, streak, and saved items here.'}
+                  </p>
+                </section>
+              );
+            })()}
 
             {/* Asymmetric Two-Photo Editorial Showcase linking to real Syllabus & Handbooks */}
             <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg lg:gap-10 py-12 lg:py-16 items-start">
@@ -1096,40 +1107,6 @@ export function SignInView({
                   </div>
                 </figcaption>
               </figure>
-            </section>
-
-            {/* Explore Pillars: Curriculum, OSCE Practice Rooms, Primary Handbooks */}
-            <section className="border-t border-light-outline-variant py-12 lg:py-16">
-              <div className="max-w-2xl flex flex-col gap-2 mb-8">
-                <p className="font-label text-label-md text-light-secondary">Explore the platform</p>
-                <h2 className="font-display text-[clamp(1.65rem,2.6vw,2.15rem)] leading-tight font-medium text-light-primary text-balance">
-                  Everything you need before exam day
-                </h2>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
-                {EXPLORE_PILLARS.map((pillar) => (
-                  <article
-                    key={pillar.title}
-                    className="flex flex-col justify-between gap-5 pt-5 border-t border-light-outline-variant/80"
-                  >
-                    <div className="flex flex-col gap-2.5">
-                      <h3 className="font-display text-[1.35rem] leading-snug font-medium text-light-primary text-balance">
-                        {pillar.title}
-                      </h3>
-                      <p className="font-body text-body-md text-light-on-surface-variant leading-relaxed text-pretty">
-                        {pillar.description}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => navigatePage(pillar.target)}
-                      className="self-start min-h-11 py-2 font-label text-label-md font-semibold text-light-primary hover:underline underline-offset-4 inline-flex items-center whitespace-nowrap shrink-0"
-                    >
-                      {pillar.cta} →
-                    </button>
-                  </article>
-                ))}
-              </div>
             </section>
 
             {/* How AMC MasterFLO Works */}

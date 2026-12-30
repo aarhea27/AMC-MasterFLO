@@ -902,9 +902,20 @@ export default function App() {
         theme={theme}
         onToggleTheme={handleToggleTheme}
         onVerificationMailError={setVerificationMailError}
+        overviewStats={{ attempted: 0, accuracyPct: null, streak: 0, saved: 0 }}
       />
     );
   }
+
+  const fbAnsweredValues = Object.values(account.answeredMap);
+  const fbAttempted = fbAnsweredValues.length;
+  const fbCorrect = fbAnsweredValues.filter((r) => r.correct).length;
+  const fbOverviewStats = {
+    attempted: fbAttempted,
+    accuracyPct: fbAttempted > 0 ? Math.round((fbCorrect / fbAttempted) * 100) : null,
+    streak: account.streak || 0,
+    saved: account.flaggedIds.length,
+  };
 
   if (!fbUser.emailVerified && !allowUnverifiedLocalStudy) {
     return (
@@ -915,6 +926,7 @@ export default function App() {
         onCheckVerification={handleCheckVerification}
         onContinueLocalStudy={handleContinueUnverifiedLocal}
         onSignOutUnverified={handleSignOut}
+        overviewStats={fbOverviewStats}
         theme={theme}
         onToggleTheme={handleToggleTheme}
       />
