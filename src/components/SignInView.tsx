@@ -636,7 +636,7 @@ export function SignInView({
                   src={heroAussieMaleFemaleImg}
                   alt="Young Australian male doctor in deep slate-teal scrubs and smiling blonde female colleague in lighter slate-teal scrubs reviewing clinical notes together beside a sunlit consulting room window"
                   referrerPolicy="no-referrer"
-                  className="absolute inset-0 w-full h-full object-cover object-[78%_12%] sm:object-[76%_12%] lg:object-[75%_10%]"
+                  className="absolute inset-0 w-full h-full object-cover object-[50%_10%]"
                 />
                 <div
                   aria-hidden="true"
