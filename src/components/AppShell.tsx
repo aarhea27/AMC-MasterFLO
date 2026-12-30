@@ -246,9 +246,9 @@ export function AppShell({
           </div>
         </div>
 
-        {/* Mobile Scrollable Top Navigation Strip — zero bottom-bar collision with Netlify badge */}
+        {/* Mobile Scrollable App Tab Strip — crisp touch targets, zero collision with bottom badge */}
         <nav
-          className="md:hidden flex items-center gap-1 px-gutter-md pb-2 overflow-x-auto no-scrollbar"
+          className="md:hidden flex items-center gap-1.5 px-3 pb-2 overflow-x-auto no-scrollbar"
           aria-label="Mobile navigation"
         >
           {NAV_ITEMS.map((item) => {
@@ -261,14 +261,14 @@ export function AppShell({
                 type="button"
                 onClick={() => handleNav(item.id)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-label text-label-sm whitespace-nowrap shrink-0 transition-colors ${
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl font-label text-[0.72rem] whitespace-nowrap shrink-0 transition-colors ${
                   isActive
-                    ? 'bg-light-primary text-light-on-primary'
-                    : 'bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant'
+                    ? 'bg-light-primary text-light-on-primary shadow-xs'
+                    : 'bg-light-surface-container-low text-light-on-surface-variant border border-light-outline-variant/80'
                 }`}
               >
                 <span
-                  className={`material-symbols-outlined text-[16px] ${
+                  className={`material-symbols-outlined text-[15px] ${
                     isActive ? 'material-symbols-filled' : ''
                   }`}
                   aria-hidden="true"

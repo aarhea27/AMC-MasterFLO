@@ -547,9 +547,9 @@ export function SignInView({
 
   return (
     <div className="min-h-screen w-full flex flex-col bg-light-background text-light-on-surface font-body">
-      {/* Clean 3-Zone Editorial Header — compact so hero + Sign In fit inside 100% laptop viewport */}
-      <header className="w-full border-b border-light-outline-variant bg-light-background">
-        <div className="max-w-7xl mx-auto px-gutter-lg sm:px-gutter-xl py-2.5 flex items-center justify-between gap-6">
+      {/* Clean Sticky Header — app-native segmented nav on phone, 3-zone editorial bar on desktop */}
+      <header className="sticky top-0 z-30 w-full border-b border-light-outline-variant bg-light-background/95 backdrop-blur-sm">
+        <div className="max-w-7xl mx-auto px-4 sm:px-gutter-xl py-2.5 flex items-center justify-between gap-4">
           <button
             type="button"
             onClick={() => navigatePage('home')}
@@ -579,98 +579,106 @@ export function SignInView({
             ))}
           </nav>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             {themeToggle}
-            {page !== 'home' && (
-              <button
-                type="button"
-                onClick={() => openAuth('login')}
-                className="min-h-9 px-4 py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container transition-colors whitespace-nowrap shrink-0"
-              >
-                Sign In
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                if (page !== 'home') {
+                  openAuth('login');
+                } else {
+                  document.getElementById('auth-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+              }}
+              className={`${page === 'home' ? 'md:hidden' : ''} min-h-8 sm:min-h-9 px-3 sm:px-4 py-1 sm:py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-[0.75rem] sm:text-label-sm hover:bg-light-primary-container transition-colors whitespace-nowrap shrink-0`}
+            >
+              Sign In
+            </button>
           </div>
         </div>
 
-        {/* Compact mobile navigation row */}
+        {/* Dedicated full-width 4-tab mobile segmented navigation bar */}
         <nav
           aria-label="Mobile sections"
-          className="md:hidden max-w-7xl mx-auto px-gutter-lg pb-3 flex items-center gap-5 overflow-x-auto no-scrollbar font-body text-[0.875rem] font-medium"
+          className="md:hidden max-w-7xl mx-auto px-4 pb-2.5"
         >
-          <button
-            type="button"
-            onClick={() => navigatePage('home')}
-            className={`whitespace-nowrap shrink-0 pb-0.5 border-b-2 ${
-              page === 'home'
-                ? 'border-light-primary text-light-primary font-semibold'
-                : 'border-transparent text-light-primary font-medium'
-            }`}
-          >
-            Overview
-          </button>
-          {navItems.map((item) => (
+          <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-light-surface-container-low border border-light-outline-variant/80">
             <button
-              key={item.id}
               type="button"
-              onClick={() => navigatePage(item.id)}
-              className={`whitespace-nowrap shrink-0 pb-0.5 border-b-2 ${
-                page === item.id
-                  ? 'border-light-primary text-light-primary font-semibold'
-                  : 'border-transparent text-light-primary font-medium'
+              onClick={() => navigatePage('home')}
+              className={`py-1.5 rounded-lg font-label text-[0.72rem] transition-colors whitespace-nowrap ${
+                page === 'home'
+                  ? 'bg-light-surface-container-lowest text-light-primary font-semibold shadow-xs'
+                  : 'text-light-primary/80 font-medium'
               }`}
             >
-              {item.label}
+              Home
             </button>
-          ))}
+            {navItems.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => navigatePage(item.id)}
+                className={`py-1.5 rounded-lg font-label text-[0.72rem] transition-colors whitespace-nowrap ${
+                  page === item.id
+                    ? 'bg-light-surface-container-lowest text-light-primary font-semibold shadow-xs'
+                    : 'text-light-primary/80 font-medium'
+                }`}
+              >
+                {item.id === 'osce' ? 'OSCE' : item.label}
+              </button>
+            ))}
+          </div>
         </nav>
       </header>
 
-      <main className="flex-1 w-full max-w-7xl mx-auto px-gutter-lg sm:px-gutter-xl">
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-gutter-xl">
         {page === 'home' && (
           <>
-            {/* Page One Side-by-Side Editorial Hero Photo + Inline Sign In Card — fits 100% zoom viewport */}
-            <section className="pt-3 lg:pt-4 pb-5 lg:pb-6 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-stretch">
-              <div className="relative lg:col-span-7 overflow-hidden rounded-2xl border border-light-outline-variant bg-[#1A424C] min-h-[310px] sm:min-h-[420px] lg:min-h-[450px] lg:h-[clamp(450px,calc(100svh-5.75rem),560px)] flex flex-col justify-end">
-                <img
-                  src={heroAussieMaleFemaleImg}
-                  alt="Young Australian male doctor in deep slate-teal scrubs and smiling blonde female colleague in lighter slate-teal scrubs reviewing clinical notes together beside a sunlit consulting room window"
-                  referrerPolicy="no-referrer"
-                  className="absolute inset-0 w-full h-full object-cover object-[50%_8%] sm:object-[42%_8%] lg:object-[34%_8%]"
+            {/* Dedicated stacked app-card hero on phone (photo clear above text), overlay hero on tablet/laptop */}
+            <section className="pt-3 lg:pt-4 pb-4 lg:pb-5 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 lg:gap-7 items-stretch">
+              <div className="relative lg:col-span-7 overflow-hidden rounded-2xl border border-light-outline-variant bg-[#1A424C] flex flex-col sm:justify-end sm:min-h-[420px] lg:min-h-[450px] lg:h-[clamp(450px,calc(100svh-5.75rem),560px)]">
+                <div className="relative aspect-[16/10] w-full sm:aspect-auto sm:static shrink-0 overflow-hidden">
+                  <img
+                    src={heroAussieMaleFemaleImg}
+                    alt="Young Australian male doctor in deep slate-teal scrubs and smiling blonde female colleague in lighter slate-teal scrubs reviewing clinical notes together beside a sunlit consulting room window"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full sm:absolute sm:inset-0 object-cover object-[50%_10%] sm:object-[42%_8%] lg:object-[34%_8%]"
+                  />
+                </div>
+                <div
+                  aria-hidden="true"
+                  className="hidden sm:block absolute inset-0 bg-gradient-to-t from-[#12313A]/92 via-[#1C4955]/42 to-transparent"
                 />
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-[#12313A]/92 via-[#1C4955]/42 to-transparent"
+                  className="hidden sm:block absolute inset-0 bg-gradient-to-r from-[#12313A]/72 via-[#1E4F5B]/24 to-transparent"
                 />
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-r from-[#12313A]/72 via-[#1E4F5B]/24 to-transparent"
-                />
-                <div className="relative z-10 p-4 sm:px-7 sm:py-6 lg:px-8 lg:py-7 flex flex-col gap-1.5 sm:gap-2.5 max-w-2xl">
-                  <p className="font-body text-[0.72rem] sm:text-[0.95rem] font-medium text-[#D5E9EE] tracking-wide">
+                <div className="relative z-10 bg-[#1B4651] sm:bg-transparent p-4 sm:px-7 sm:py-6 lg:px-8 lg:py-7 flex flex-col gap-1.5 sm:gap-2.5 max-w-2xl">
+                  <p className="font-body text-[0.74rem] sm:text-[0.95rem] font-medium text-[#D5E9EE] tracking-wide">
                     Australian Medical Council · Part 1 CAT &amp; Part 2 OSCE
                   </p>
-                  <h1 className="font-display text-[clamp(1.28rem,2.6vw,2.45rem)] leading-[1.1] font-medium tracking-tight text-[#F7F4EE] text-balance">
+                  <h1 className="font-display text-[clamp(1.3rem,2.6vw,2.45rem)] leading-[1.12] font-medium tracking-tight text-[#F7F4EE] text-balance">
                     Your Medical Career in Australia Starts Here.
                   </h1>
-                  <p className="font-body text-[0.76rem] sm:text-[0.88rem] leading-snug text-[#F2EFE8]/92 max-w-xl text-pretty">
+                  <p className="font-body text-[0.78rem] sm:text-[0.88rem] leading-snug text-[#F2EFE8]/92 max-w-xl text-pretty">
                     Guideline-first questions, aged-care &amp; preventive handbooks, and simulated
                     OSCE rooms built directly around eTG Complete, AMH, RACGP Red, White &amp;
                     Silver Books, and RCH guidelines.
                   </p>
-                  <div className="pt-1 flex flex-wrap items-center gap-2 sm:gap-2.5">
+                  <div className="pt-1.5 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5">
                     <a
                       href="#pathways"
-                      className="min-h-9 sm:min-h-10 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-[#F7F4EE] text-[#1D4954] font-label text-[0.76rem] sm:text-label-md font-semibold inline-flex items-center justify-center hover:bg-[#EFEAE0] transition-colors whitespace-nowrap shrink-0"
+                      className="min-h-10 px-3.5 sm:px-4 py-2 rounded-xl bg-[#F7F4EE] text-[#1D4954] font-label text-[0.78rem] sm:text-label-md font-semibold inline-flex items-center justify-center hover:bg-[#EFEAE0] transition-colors whitespace-nowrap"
                     >
                       Explore Pathways
                     </a>
                     <button
                       type="button"
                       onClick={() => navigatePage('curriculum')}
-                      className="min-h-9 sm:min-h-10 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-xl border border-[#F7F4EE]/55 text-[#F7F4EE] font-label text-[0.76rem] sm:text-label-md font-medium inline-flex items-center justify-center hover:bg-[#F7F4EE]/12 transition-colors whitespace-nowrap shrink-0"
+                      className="min-h-10 px-3.5 sm:px-4 py-2 rounded-xl border border-[#F7F4EE]/55 text-[#F7F4EE] font-label text-[0.78rem] sm:text-label-md font-medium inline-flex items-center justify-center hover:bg-[#F7F4EE]/12 transition-colors whitespace-nowrap"
                     >
-                      Browse Curriculum →
+                      Curriculum →
                     </button>
                   </div>
                 </div>
@@ -889,27 +897,30 @@ export function SignInView({
               </div>
             </section>
 
-            {/* Full-Width 4-Column Quantitative Proof Strip */}
+            {/* Full-Width 4-Column Quantitative Proof Strip — 2x2 cards on phone */}
             <section
               aria-label="Study bank overview"
-              className="border-y border-light-outline-variant py-8 lg:py-10"
+              className="border-y border-light-outline-variant py-5 sm:py-7 lg:py-8"
             >
-              <dl className="grid grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-8">
+              <dl className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-x-8 sm:gap-y-6">
                 {HIGHLIGHTS.map((item) => (
-                  <div key={item.label} className="flex flex-col gap-1.5">
-                    <dt className="font-display text-[1.55rem] sm:text-[2.15rem] lg:text-[2.5rem] leading-none font-medium text-light-primary tabular-nums">
+                  <div
+                    key={item.label}
+                    className="flex flex-col gap-1 p-3.5 sm:p-0 rounded-xl sm:rounded-none bg-light-surface-container-lowest/75 sm:bg-transparent border border-light-outline-variant/60 sm:border-0"
+                  >
+                    <dt className="font-display text-[1.5rem] sm:text-[2.15rem] lg:text-[2.5rem] leading-none font-medium text-light-primary tabular-nums">
                       {item.stat}
                     </dt>
-                    <dd className="font-label text-label-md text-light-on-surface pt-1">
+                    <dd className="font-label text-[0.75rem] sm:text-label-md text-light-on-surface pt-0.5">
                       {item.label}
                     </dd>
-                    <dd className="font-body text-body-sm text-light-on-surface-variant">
+                    <dd className="font-body text-[0.7rem] sm:text-body-sm text-light-on-surface-variant leading-snug">
                       {item.detail}
                     </dd>
                   </div>
                 ))}
               </dl>
-              <p className="mt-5 font-body text-body-sm italic text-light-on-surface-variant text-pretty">
+              <p className="mt-4 font-body text-[0.72rem] sm:text-body-sm italic text-light-on-surface-variant text-pretty">
                 All practice questions, revision items, flashcards, and simulated OSCE stations are
                 independent exam-preparation resources. They are not official AMC questions and are
                 not affiliated with or endorsed by the Australian Medical Council.
@@ -917,8 +928,8 @@ export function SignInView({
             </section>
 
             {/* Choose Your Preparation Pathway */}
-            <section id="pathways" className="py-12 lg:py-16 border-b border-light-outline-variant">
-              <div className="max-w-2xl flex flex-col gap-2 mb-8">
+            <section id="pathways" className="py-6 sm:py-8 lg:py-9 border-b border-light-outline-variant">
+              <div className="max-w-2xl flex flex-col gap-1.5 mb-5 sm:mb-6">
                 <p className="font-label text-label-md text-light-secondary">Exam Pathways</p>
                 <h2 className="font-display text-[clamp(1.3rem,3vw,2.35rem)] leading-tight font-medium text-light-primary text-balance">
                   Choose Your Preparation Pathway
@@ -997,8 +1008,8 @@ export function SignInView({
                 },
               ];
               return (
-                <section className="py-12 lg:py-16 border-b border-light-outline-variant">
-                  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+                <section className="py-6 sm:py-8 lg:py-9 border-b border-light-outline-variant">
+                  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
                     <div className="flex flex-col gap-1.5">
                       <p className="font-label text-label-md text-light-secondary">
                         {hasActivity ? 'Your live progress' : 'Personal study desk'}
@@ -1036,40 +1047,32 @@ export function SignInView({
               );
             })()}
 
-            {/* Asymmetric Two-Photo Editorial Showcase linking to real Syllabus & Handbooks */}
-            <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg lg:gap-10 py-12 lg:py-16 items-start">
-              <figure className="lg:col-span-7 flex flex-col gap-3">
+            {/* Asymmetric Two-Photo Editorial Showcase (clean photos + headings + links only) */}
+            <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-gutter-lg lg:gap-8 py-6 sm:py-8 lg:py-9 items-start">
+              <figure className="lg:col-span-7 flex flex-col gap-2.5">
                 <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-light-surface-container-low">
                   <img
                     src={amcOsceYoungMaleImg}
-                    alt="Young male doctor in slate-teal scrubs annotating a 12-lead ECG strip beside a chest X-ray tablet, blood pressure cuff, reflex hammer, and OSCE chest pain protocol clipboard in a sunlit Australian consulting room"
+                    alt="Young male doctor in slate-teal scrubs reviewing a 12-lead ECG strip beside a chest X-ray tablet, blood pressure cuff, reflex hammer, and medical textbooks in an Australian consulting room"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover object-top"
                   />
                 </div>
-                <figcaption className="flex flex-col gap-2 pt-1">
-                  <span className="font-display italic text-body-sm text-light-on-surface-variant">
-                    Fig. 01 — Official 21-system syllabus &amp; blueprint weightings.
-                  </span>
-                  <h2 className="font-display text-[1.18rem] sm:text-[1.45rem] font-medium text-light-primary leading-snug text-balance">
+                <figcaption className="flex flex-col gap-1.5 pt-0.5">
+                  <h2 className="font-display text-[1.15rem] sm:text-[1.4rem] font-medium text-light-primary leading-snug text-balance">
                     Every vignette built for Australian guidelines, not overseas exam habits.
                   </h2>
-                  <p className="font-body text-body-md text-light-on-surface-variant leading-relaxed max-w-2xl text-pretty">
-                    Inspect the real AMC CAT weighting across Adult Health, Surgery, O&amp;G,
-                    Paediatrics, Mental Health, and Population Health — mapped to S01–S21 and
-                    PG1–PG5.
-                  </p>
                   <button
                     type="button"
                     onClick={() => navigatePage('curriculum')}
-                    className="self-start pt-1 font-label text-label-md text-light-primary hover:underline whitespace-nowrap"
+                    className="self-start font-label text-label-md text-light-primary hover:underline whitespace-nowrap"
                   >
                     Explore Curriculum →
                   </button>
                 </figcaption>
               </figure>
 
-              <figure className="lg:col-span-5 flex flex-col gap-3">
+              <figure className="lg:col-span-5 flex flex-col gap-2.5">
                 <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-light-surface-container-low">
                   <img
                     src={studyHeroImg}
@@ -1078,18 +1081,11 @@ export function SignInView({
                     className="w-full h-full object-cover object-center"
                   />
                 </div>
-                <figcaption className="flex flex-col gap-2 pt-1">
-                  <span className="font-display italic text-body-sm text-light-on-surface-variant">
-                    Fig. 02 — Curated handbooks &amp; 103 live OSCE rooms.
-                  </span>
-                  <h2 className="font-display text-[1.18rem] sm:text-[1.45rem] font-medium text-light-primary leading-snug text-balance">
+                <figcaption className="flex flex-col gap-1.5 pt-0.5">
+                  <h2 className="font-display text-[1.15rem] sm:text-[1.4rem] font-medium text-light-primary leading-snug text-balance">
                     Primary handbooks &amp; simulated consultations in one desk.
                   </h2>
-                  <p className="font-body text-body-md text-light-on-surface-variant leading-relaxed text-pretty">
-                    Browse real station briefs and verified Australian tables from the Red, White,
-                    Silver, and Blue Books plus John Murtagh&apos;s 9th Edition.
-                  </p>
-                  <div className="flex flex-wrap gap-5 pt-1">
+                  <div className="flex flex-wrap gap-5">
                     <button
                       type="button"
                       onClick={() => navigatePage('osce')}
@@ -1110,23 +1106,26 @@ export function SignInView({
             </section>
 
             {/* How AMC MasterFLO Works */}
-            <section className="border-t border-light-outline-variant py-12 lg:py-16">
-              <div className="max-w-2xl flex flex-col gap-2 mb-9">
+            <section className="border-t border-light-outline-variant py-6 sm:py-8 lg:py-9">
+              <div className="max-w-2xl flex flex-col gap-1.5 mb-5 sm:mb-6">
                 <p className="font-label text-label-md text-light-secondary">Study workflow</p>
                 <h2 className="font-display text-[clamp(1.28rem,2.6vw,2.15rem)] leading-tight font-medium text-light-primary text-balance">
                   How AMC MasterFLO Works
                 </h2>
               </div>
-              <ol className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 lg:gap-10">
+              <ol className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-7 lg:gap-9">
                 {HOW_IT_WORKS_STEPS.map((step) => (
-                  <li key={step.number} className="flex flex-col gap-2">
-                    <span className="font-display text-[1.45rem] sm:text-[2rem] leading-none font-normal text-light-secondary tabular-nums">
+                  <li
+                    key={step.number}
+                    className="flex flex-col gap-1.5 p-4 md:p-0 rounded-xl md:rounded-none bg-light-surface-container-lowest/65 md:bg-transparent border border-light-outline-variant/60 md:border-0"
+                  >
+                    <span className="font-display text-[1.4rem] sm:text-[1.9rem] leading-none font-normal text-light-secondary tabular-nums">
                       {step.number}
                     </span>
-                    <h3 className="font-display text-[1.1rem] sm:text-[1.3rem] leading-snug font-medium text-light-primary text-balance">
+                    <h3 className="font-display text-[1.08rem] sm:text-[1.28rem] leading-snug font-medium text-light-primary text-balance">
                       {step.title}
                     </h3>
-                    <p className="font-body text-[0.82rem] sm:text-body-md text-light-on-surface-variant leading-relaxed text-pretty">
+                    <p className="font-body text-[0.8rem] sm:text-body-md text-light-on-surface-variant leading-relaxed text-pretty">
                       {step.description}
                     </p>
                   </li>
@@ -1135,8 +1134,8 @@ export function SignInView({
             </section>
 
             {/* Frequently Asked Questions */}
-            <section className="border-t border-light-outline-variant py-10 sm:py-12 lg:py-16">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-start">
+            <section className="border-t border-light-outline-variant py-6 sm:py-8 lg:py-9">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 lg:gap-10 items-start">
                 <div className="lg:col-span-4 flex flex-col gap-2.5">
                   <p className="font-label text-label-md text-light-secondary">Common questions</p>
                   <h2 className="font-display text-[clamp(1.28rem,2.6vw,2.15rem)] leading-tight font-medium text-light-primary text-balance">

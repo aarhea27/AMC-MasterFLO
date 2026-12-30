@@ -91,63 +91,70 @@ export async function deleteSavedVideo(id: string): Promise<void> {
 export function buildMcqExplainerChapters(q: EnrichedMcqQuestion): VideoChapter[] {
   const correctOpt = q.options.find((o) => o.letter === q.correctOption);
   const distractors = q.rationalePoints.slice(0, 4);
+  const answerSummary = correctOpt?.text ?? `Option ${q.correctOption}`;
+  const shortTitle = q.rationaleTitle || `${q.specialty} — ${q.pattern}`;
 
   return [
     {
       index: 0,
-      title: '1. Clinical Stem Breakdown & Key Clues',
-      subtitle: `${q.subject} · ${q.specialty} · ${q.pattern}`,
-      narration: `Let's break down this ${q.specialty} vignette. ${q.stem.slice(0, 260)} The question asks: ${q.leadIn}`,
+      title: `1. Why Option ${q.correctOption} Is Right`,
+      subtitle: `${q.citation.name} (${q.citation.year || '2025/26'})`,
+      narration: `The correct answer is Option ${q.correctOption}: ${answerSummary}. Here is the exact reason: ${q.rationaleBody}`,
       bullets: [
-        q.stem.slice(0, 150) + (q.stem.length > 150 ? '…' : ''),
-        `Lead-in focus: ${q.leadIn}`,
-        q.recallMeta
-          ? `Recall theme: ${q.recallMeta.examMonth} (seen ${q.recallMeta.repeatCount}×)`
-          : `Difficulty: ${q.difficulty} · Pattern: ${q.pattern}`,
-      ],
-      accent: '#006b5f',
-    },
-    {
-      index: 1,
-      title: '2. Pathophysiology & Differential Diagnosis',
-      subtitle: `Clinical Reasoning · ${q.citation.name}`,
-      narration: `Why does this presentation occur? ${q.rationaleBody.slice(0, 280)} Keep key differentials and Australian red flags front of mind.`,
-      bullets: [
-        q.learningObjective,
-        q.keyLearningPoint,
-        `Avoid common trap: ${q.commonTrap.slice(0, 130)}`,
-      ],
-      accent: '#1f7a8c',
-    },
-    {
-      index: 2,
-      title: `3. Why Option ${q.correctOption} Fits Australian Guidelines`,
-      subtitle: `${q.citation.name} (${q.citation.year})`,
-      narration: `The best answer is Option ${q.correctOption}: ${correctOpt?.text ?? ''}. ${q.rationaleBody}`,
-      bullets: [
-        `CORRECT: Option ${q.correctOption} — ${correctOpt?.text ?? ''}`,
-        `Guideline anchor: ${q.citation.name}`,
-        q.recallMeta?.blueBookUpdateNote
-          ? `Modern update: ${q.recallMeta.blueBookUpdateNote}`
-          : 'Follow current Australian SI units (mmol/L) and first-line pathways.',
+        `BEST ANSWER: Option ${q.correctOption} — ${answerSummary}`,
+        shortTitle,
+        q.rationaleBody.slice(0, 155) + (q.rationaleBody.length > 155 ? '…' : ''),
       ],
       accent: '#166534',
     },
     {
-      index: 3,
-      title: '4. Why Each Distractor Is Incorrect',
-      subtitle: 'Distractor Elimination Logic',
-      narration: `Now let's eliminate the distractors quickly so you won't fall for them on exam day. ${distractors
-        .map((d) => `${d.drugOrOption}: ${d.explanation}`)
-        .join(' ')}`,
+      index: 1,
+      title: '2. Core Concept & Clinical Reasoning',
+      subtitle: `${q.subject} · ${q.specialty} · High-Yield Rule`,
+      narration: `The core concept being tested is: ${q.learningObjective}. Always remember: ${q.keyLearningPoint}. Watch out for the classic exam trap: ${q.commonTrap}.`,
+      bullets: [
+        `Concept: ${q.learningObjective}`,
+        `Key rule: ${q.keyLearningPoint}`,
+        `Exam trap to avoid: ${q.commonTrap.slice(0, 135)}`,
+      ],
+      accent: '#006b5f',
+    },
+    {
+      index: 2,
+      title: '3. Why the Other Options Fail',
+      subtitle: 'Fast Distractor Elimination',
+      narration:
+        distractors.length > 0
+          ? `Let's rule out each wrong option directly. ${distractors
+              .map((d) => `${d.drugOrOption} is wrong because it ${d.explanation}`)
+              .join(' ')}`
+          : `The other choices are wrong because they delay first-line Australian management, miss urgent red flags, or reflect outdated overseas pathways instead of ${q.citation.name}.`,
       bullets:
         distractors.length > 0
           ? distractors.map((d) => `✗ ${d.drugOrOption}: ${d.explanation.slice(0, 110)}`)
           : [
-              '✗ Second-line options delay acute red-flag management.',
-              '✗ Outdated guidelines should be replaced with current eTG/RANZCOG/RCH protocols.',
+              '✗ Delays urgent first-line diagnosis or stabilisation.',
+              `✗ Contradicts current ${q.citation.name} pathway.`,
             ],
       accent: '#9f1239',
+    },
+    {
+      index: 3,
+      title: '4. Exam-Day Takeaway & AU Guideline',
+      subtitle: q.recallMeta ? `Repeat Theme (${q.recallMeta.examMonth})` : `${q.difficulty} · ${q.pattern}`,
+      narration: `To lock this in for exam day: ${q.keyLearningPoint}. ${
+        q.recallMeta?.blueBookUpdateNote
+          ? `Important Australian update: ${q.recallMeta.blueBookUpdateNote}.`
+          : `Anchor your choice to ${q.citation.name} using Australian SI units and first-line pathways.`
+      }`,
+      bullets: [
+        `Anchor: ${q.citation.name} (${q.citation.year || '2025/26'})`,
+        `Lock-in rule: ${q.keyLearningPoint}`,
+        q.recallMeta?.blueBookUpdateNote
+          ? `Update: ${q.recallMeta.blueBookUpdateNote}`
+          : 'Use Australian SI units (mmol/L) & local first-line care.',
+      ],
+      accent: '#1f7a8c',
     },
   ];
 }
@@ -159,28 +166,27 @@ export function buildOsceExplainerChapters(station: OsceStation): VideoChapter[]
   return [
     {
       index: 0,
-      title: '1. Clinical Stem & Door Instructions',
+      title: '1. What the Examiner Actually Wants',
       subtitle: `Station ${station.stationNumber} · ${station.discipline ?? 'Medicine'}`,
-      narration: `Welcome to the AI Video Debrief for Station ${station.stationNumber}. ${station.brief} Key vitals: ${station.vitals ?? 'available on door card'}.`,
+      narration: `Skip re-reading the door card — here is what scores marks in Station ${station.stationNumber}, ${station.title}. ${station.markingGuideTitle}. Focus squarely on: ${station.tasks.slice(0, 3).join(', ')}.`,
       bullets: [
-        station.brief,
-        `Vitals: ${station.vitals ?? 'Request early in consultation'}`,
-        `Patient: ${station.patientName}`,
+        `Goal: ${station.markingGuideTitle}`,
+        ...station.tasks.slice(0, 3),
       ],
       accent: '#006b5f',
     },
     {
       index: 1,
-      title: '2. Structured Approach & Diagnosis',
-      subtitle: station.category ?? 'Clinical Assessment',
-      narration: `In the consultation room, work systematically through your tasks: ${station.tasks.join('; ')}.`,
-      bullets: station.tasks.slice(0, 4),
+      title: '2. Winning Consultation Sequence',
+      subtitle: station.category ?? 'Clinical Approach',
+      narration: `Run your consultation in this order: ${checklist.slice(0, 4).join('. ')}.`,
+      bullets: checklist.slice(0, 4).map((c, idx) => `${idx + 1}. ${c}`),
       accent: '#1f7a8c',
     },
     {
       index: 2,
       title: '3. Model Australian Management Plan',
-      subtitle: station.markingGuideTitle,
+      subtitle: 'Pass ≥ 4/7 Global Rating',
       narration: `${station.modelConsultation ?? station.markingGuideBody}`,
       bullets: [
         station.modelConsultation ?? station.markingGuideBody,
@@ -190,9 +196,9 @@ export function buildOsceExplainerChapters(station: OsceStation): VideoChapter[]
     },
     {
       index: 3,
-      title: '4. Missed Critical Errors to Avoid',
-      subtitle: 'Examiner Pass/Fail Criteria (≥4/7)',
-      narration: `To pass comfortably above 4 out of 7 on the global scale, avoid these common pitfalls: ${errors.join('. ')}.`,
+      title: '4. Critical Errors That Cost a Pass',
+      subtitle: 'Avoid Falling Below 4/7',
+      narration: `Candidates fail this station when they make these exact mistakes: ${errors.join('. ')}.`,
       bullets: errors.map((e) => `✗ ${e}`),
       accent: '#9f1239',
     },
