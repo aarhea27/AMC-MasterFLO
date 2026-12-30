@@ -12,6 +12,9 @@ interface AppShellProps {
   email: string;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
+  unverifiedEmail?: string | null;
+  onResendVerification?: () => Promise<void>;
+  onCheckVerification?: () => Promise<boolean>;
   children: ReactNode;
 }
 
@@ -36,14 +39,49 @@ export function AppShell({
   email,
   theme,
   onToggleTheme,
+  unverifiedEmail = null,
+  onResendVerification,
+  onCheckVerification,
   children,
 }: AppShellProps) {
   const isOnline = useOnlineStatus();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [verifyMsg, setVerifyMsg] = useState<string | null>(null);
+  const [verifyBusy, setVerifyBusy] = useState(false);
 
   const handleNav = (id: RouteId) => {
     setMobileMenuOpen(false);
     onNavigate(id);
+  };
+
+  const handleBannerResend = async () => {
+    if (!onResendVerification || verifyBusy) return;
+    setVerifyBusy(true);
+    setVerifyMsg(null);
+    try {
+      await onResendVerification();
+      setVerifyMsg('Confirmation link resent — check Inbox & Spam/Junk.');
+    } catch (err) {
+      setVerifyMsg(err instanceof Error ? err.message : 'Unable to resend right now.');
+    } finally {
+      setVerifyBusy(false);
+    }
+  };
+
+  const handleBannerCheck = async () => {
+    if (!onCheckVerification || verifyBusy) return;
+    setVerifyBusy(true);
+    setVerifyMsg(null);
+    try {
+      const ok = await onCheckVerification();
+      if (!ok) {
+        setVerifyMsg('Not verified yet — click the link in your email (check Spam/Junk).');
+      }
+    } catch {
+      setVerifyMsg('Could not check status right now.');
+    } finally {
+      setVerifyBusy(false);
+    }
   };
 
   return (
@@ -60,6 +98,40 @@ export function AppShell({
           className="bg-streak-container text-on-streak-container px-gutter-md py-1.5 text-center font-label text-label-sm border-b border-light-outline-variant"
         >
           Offline mode active — cached QBank, Library &amp; transcripts remain available.
+        </div>
+      )}
+
+      {unverifiedEmail && (
+        <div
+          role="status"
+          className="bg-light-secondary-container text-light-on-secondary-container px-gutter-md py-2 border-b border-light-outline-variant flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-center font-body text-body-sm"
+        >
+          <span>
+            Studying locally (<strong>{unverifiedEmail}</strong> not verified yet). Check Spam/Junk to enable cloud sync.
+          </span>
+          <div className="inline-flex items-center gap-2">
+            {onResendVerification && (
+              <button
+                type="button"
+                disabled={verifyBusy}
+                onClick={() => void handleBannerResend()}
+                className="font-label text-label-sm text-light-primary underline underline-offset-2 disabled:opacity-60"
+              >
+                Resend Email
+              </button>
+            )}
+            {onCheckVerification && (
+              <button
+                type="button"
+                disabled={verifyBusy}
+                onClick={() => void handleBannerCheck()}
+                className="px-2.5 py-0.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm disabled:opacity-60"
+              >
+                I&apos;ve Verified
+              </button>
+            )}
+          </div>
+          {verifyMsg && <span className="w-full text-[0.75rem] font-medium">{verifyMsg}</span>}
         </div>
       )}
 

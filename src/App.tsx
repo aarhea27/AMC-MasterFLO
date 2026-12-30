@@ -97,6 +97,8 @@ export default function App() {
 
   const [authReady, setAuthReady] = useState(false);
   const [fbUser, setFbUser] = useState<User | null>(null);
+  const [allowUnverifiedLocalStudy, setAllowUnverifiedLocalStudy] = useState(false);
+  const [verificationMailError, setVerificationMailError] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [streakNotice, setStreakNotice] = useState<string | null>(null);
 
@@ -304,11 +306,15 @@ export default function App() {
       if (!user) {
         hydratedUidRef.current = null;
         cloudDocExistsRef.current = false;
+        setAllowUnverifiedLocalStudy(false);
+        setVerificationMailError(null);
         setAuthReady(true);
         return;
       }
 
       if (user.emailVerified) {
+        setAllowUnverifiedLocalStudy(false);
+        setVerificationMailError(null);
         await hydrateVerifiedUser(user);
       }
 
@@ -821,6 +827,7 @@ export default function App() {
   const handleResendVerification = useCallback(async () => {
     if (!fbUser) return;
     await resendVerificationEmail(fbUser);
+    setVerificationMailError(null);
   }, [fbUser]);
 
   const handleCheckVerification = useCallback(async (): Promise<boolean> => {
@@ -828,6 +835,8 @@ export default function App() {
     const updated = await refreshEmailVerification(fbUser);
     if (updated?.emailVerified) {
       setFbUser(updated);
+      setAllowUnverifiedLocalStudy(false);
+      setVerificationMailError(null);
       await hydrateVerifiedUser(updated);
       navigate('home');
       return true;
@@ -835,10 +844,33 @@ export default function App() {
     return false;
   }, [fbUser, hydrateVerifiedUser, navigate]);
 
+  const handleContinueUnverifiedLocal = useCallback(() => {
+    if (!fbUser) return;
+    const emailKey = (fbUser.email || fbUser.uid).trim();
+    setStorage((prev) => {
+      const existingAcct = getLegacyLocalProgress(prev, emailKey);
+      const next: AppStorageState = {
+        email: emailKey,
+        isAuthenticated: true,
+        xp: existingAcct.xp,
+        streak: existingAcct.streak,
+        accounts: {
+          ...prev.accounts,
+          [emailKey]: existingAcct,
+        },
+      };
+      saveStorageState(next);
+      return next;
+    });
+    setAllowUnverifiedLocalStudy(true);
+  }, [fbUser]);
+
   const handleSignOut = useCallback(async () => {
     if (fbUser) {
       await signOutFirebase();
     }
+    setAllowUnverifiedLocalStudy(false);
+    setVerificationMailError(null);
     setStreakNotice(null);
     setStorage((prev) => {
       const next: AppStorageState = {
@@ -865,15 +897,23 @@ export default function App() {
   }
 
   if (!fbUser) {
-    return <SignInView theme={theme} onToggleTheme={handleToggleTheme} />;
+    return (
+      <SignInView
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+        onVerificationMailError={setVerificationMailError}
+      />
+    );
   }
 
-  if (!fbUser.emailVerified) {
+  if (!fbUser.emailVerified && !allowUnverifiedLocalStudy) {
     return (
       <SignInView
         unverifiedEmail={fbUser.email ?? 'your email'}
+        verificationError={verificationMailError}
         onResendVerification={handleResendVerification}
         onCheckVerification={handleCheckVerification}
+        onContinueLocalStudy={handleContinueUnverifiedLocal}
         onSignOutUnverified={handleSignOut}
         theme={theme}
         onToggleTheme={handleToggleTheme}
@@ -890,6 +930,9 @@ export default function App() {
       email={fbUser.displayName || fbUser.email || storage.email}
       theme={theme}
       onToggleTheme={handleToggleTheme}
+      unverifiedEmail={!fbUser.emailVerified ? (fbUser.email ?? 'your email') : null}
+      onResendVerification={handleResendVerification}
+      onCheckVerification={handleCheckVerification}
     >
       {route === 'home' && (
         <DashboardView
@@ -1004,6 +1047,8 @@ export default function App() {
           onUpdatePreferences={handleUpdatePreferences}
           onSaveEncryptedVault={handleSaveEncryptedVault}
           onWipeLocalData={handleWipeLocalData}
+          onResendVerification={handleResendVerification}
+          onCheckVerification={handleCheckVerification}
           onSignOut={() => void handleSignOut()}
         />
       )}

@@ -3,11 +3,13 @@ import {
   browserLocalPersistence,
   createUserWithEmailAndPassword,
   getAuth,
+  GoogleAuthProvider,
   reload,
   sendEmailVerification,
   sendPasswordResetEmail,
   setPersistence,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   updateProfile,
   type User,
@@ -65,22 +67,43 @@ export function handleFirestoreError(
   throw new Error(`Cloud sync failed (${operationType} · ${code}).`);
 }
 
+export interface SignUpResult {
+  user: User;
+  verificationSent: boolean;
+  verificationError: string | null;
+}
+
 export async function signUpWithEmail(
   email: string,
   password: string,
   displayName?: string
-): Promise<User> {
+): Promise<SignUpResult> {
   const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
   const trimmedName = displayName?.trim();
   if (trimmedName) {
     await updateProfile(cred.user, { displayName: trimmedName.slice(0, 120) });
   }
-  await sendEmailVerification(cred.user);
-  return cred.user;
+  try {
+    await sendEmailVerification(cred.user);
+    return { user: cred.user, verificationSent: true, verificationError: null };
+  } catch (err) {
+    return {
+      user: cred.user,
+      verificationSent: false,
+      verificationError: formatAuthError(err),
+    };
+  }
 }
 
 export async function signInWithEmail(email: string, password: string): Promise<User> {
   const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+  return cred.user;
+}
+
+export async function signInWithGoogle(): Promise<User> {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  const cred = await signInWithPopup(auth, provider);
   return cred.user;
 }
 
@@ -118,9 +141,18 @@ export function formatAuthError(err: unknown): string {
     case 'auth/weak-password':
       return 'Password must be at least 6 characters long.';
     case 'auth/too-many-requests':
-      return 'Too many attempts. Please wait a minute and try again.';
+      return 'Too many email requests right now. Please wait a few minutes (check Spam/Junk first), or continue in Local Study Mode / Google Sign-In.';
     case 'auth/operation-not-allowed':
-      return 'Email/Password sign-in is not yet enabled in Firebase Console (Authentication > Sign-in method > Email/Password).';
+      return 'This sign-in method is not enabled in Firebase Console (Authentication > Sign-in method).';
+    case 'auth/unauthorized-domain':
+      return 'This website domain is not yet allowlisted in Firebase Console (Authentication > Settings > Authorized domains).';
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return 'Google sign-in window was closed before completing.';
+    case 'auth/popup-blocked':
+      return 'Your browser blocked the Google sign-in popup. Please allow popups for this site and try again.';
+    case 'auth/account-exists-with-different-credential':
+      return 'An account with this email already exists using a different sign-in method. Please sign in with your password.';
     case 'auth/network-request-failed':
       return 'Network error. Please check your internet connection and try again.';
     default:

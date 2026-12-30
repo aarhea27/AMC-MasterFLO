@@ -25,6 +25,8 @@ interface ProfileViewProps {
   onUpdatePreferences: (patch: Partial<StudyPreferences>) => void;
   onSaveEncryptedVault: (vault: EncryptedBlobRecord | null, hasKey: boolean) => void;
   onWipeLocalData: () => void;
+  onResendVerification?: () => Promise<void>;
+  onCheckVerification?: () => Promise<boolean>;
   onSignOut: () => void;
 }
 
@@ -55,6 +57,8 @@ export function ProfileView({
   onUpdatePreferences,
   onSaveEncryptedVault,
   onWipeLocalData,
+  onResendVerification,
+  onCheckVerification,
   onSignOut,
 }: ProfileViewProps) {
   const answeredCount = Object.keys(account.answeredMap).length;
@@ -259,6 +263,54 @@ export function ProfileView({
         </div>
 
         <div className="pt-gutter-xs flex flex-wrap items-center gap-gutter-sm">
+          {!emailVerified && onCheckVerification && (
+            <button
+              type="button"
+              disabled={resetBusy}
+              onClick={async () => {
+                setResetBusy(true);
+                setResetNotice(null);
+                setResetError(null);
+                try {
+                  const ok = await onCheckVerification();
+                  if (!ok) {
+                    setResetError('Email not verified yet — check Inbox and Spam/Junk.');
+                  }
+                } catch (err) {
+                  setResetError(formatAuthError(err));
+                } finally {
+                  setResetBusy(false);
+                }
+              }}
+              className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container disabled:opacity-60"
+            >
+              <span>I&apos;ve Confirmed Email — Sync Now</span>
+            </button>
+          )}
+
+          {!emailVerified && onResendVerification && (
+            <button
+              type="button"
+              disabled={resetBusy}
+              onClick={async () => {
+                setResetBusy(true);
+                setResetNotice(null);
+                setResetError(null);
+                try {
+                  await onResendVerification();
+                  setResetNotice('Confirmation email resent — check Inbox, Spam/Junk & Promotions.');
+                } catch (err) {
+                  setResetError(formatAuthError(err));
+                } finally {
+                  setResetBusy(false);
+                }
+              }}
+              className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-label text-label-md hover:bg-light-surface-container disabled:opacity-60"
+            >
+              <span>Resend Confirmation Email</span>
+            </button>
+          )}
+
           <button
             type="button"
             disabled={resetBusy}

@@ -1,11 +1,13 @@
-import { type FormEvent, useRef, useState } from 'react';
-import clinicalLibraryArchImg from '../assets/images/amc_library_architecture_1798636245944.jpg';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
+import amcOsceClinicalDeskImg from '../assets/images/amc_osce_clinical_desk_1798639656481.jpg';
+import heroDoctorsTealImg from '../assets/images/hero_doctors_teal_1798639320961.jpg';
 import studyHeroImg from '../assets/images/login_study_hero_1798540465939.jpg';
 import { OSCE_STATIONS } from '../data/osceStations';
 import {
   formatAuthError,
   sendResetPasswordEmail,
   signInWithEmail,
+  signInWithGoogle,
   signUpWithEmail,
 } from '../lib/firebase';
 import {
@@ -17,14 +19,15 @@ import {
 type AuthMode = 'login' | 'signup' | 'reset';
 type PublicPage = 'home' | 'curriculum' | 'osce' | 'handbooks';
 
-const HERO_DOCTORS_PHOTO = '/assets/aistudio/image_7126515e.png';
-
 interface SignInViewProps {
   initialEmail?: string;
   unverifiedEmail?: string | null;
+  verificationError?: string | null;
   onResendVerification?: () => Promise<boolean | void>;
   onCheckVerification?: () => Promise<boolean>;
+  onContinueLocalStudy?: () => void;
   onSignOutUnverified?: () => Promise<void> | void;
+  onVerificationMailError?: (message: string | null) => void;
   theme?: 'light' | 'dark';
   onToggleTheme?: () => void;
 }
@@ -255,12 +258,38 @@ function EyeIcon({ hidden }: { hidden: boolean }) {
   );
 }
 
+function GoogleIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.52 12.27c0-.85-.08-1.68-.22-2.47H12v4.67h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.58-5.17 3.58-8.82Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.88-3c-1.07.72-2.45 1.15-4.05 1.15-3.12 0-5.76-2.11-6.7-4.94H1.3v3.1A12 12 0 0 0 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8l4-3.1Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.76c1.76 0 3.34.6 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.3 6.6l4 3.1c.94-2.83 3.58-4.94 6.7-4.94Z"
+      />
+    </svg>
+  );
+}
+
 export function SignInView({
   initialEmail = '',
   unverifiedEmail = null,
+  verificationError = null,
   onResendVerification,
   onCheckVerification,
+  onContinueLocalStudy,
   onSignOutUnverified,
+  onVerificationMailError,
   theme = 'light',
   onToggleTheme,
 }: SignInViewProps) {
@@ -273,8 +302,15 @@ export function SignInView({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [resendCooldown, setResendCooldown] = useState(0);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const emailInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const t = window.setTimeout(() => setResendCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => window.clearTimeout(t);
+  }, [resendCooldown]);
 
   const navigatePage = (next: PublicPage) => {
     setPage(next);
@@ -324,9 +360,16 @@ export function SignInView({
       }
 
       if (mode === 'signup') {
-        await signUpWithEmail(trimmedEmail, password, fullName);
+        const result = await signUpWithEmail(trimmedEmail, password, fullName);
+        if (!result.verificationSent && result.verificationError) {
+          onVerificationMailError?.(result.verificationError);
+        } else {
+          onVerificationMailError?.(null);
+        }
         setNotice(
-          `Account created. We sent a confirmation link to ${trimmedEmail}. Please verify your email to unlock cloud sync.`
+          result.verificationSent
+            ? `Account created. We sent a confirmation link to ${trimmedEmail}. Check Inbox and Spam/Junk.`
+            : `Account created, though the confirmation email could not be sent right now. You can resend or continue in Local Study Mode.`
         );
         return;
       }
@@ -339,14 +382,29 @@ export function SignInView({
     }
   };
 
+  const handleGoogleSignIn = async () => {
+    if (busy) return;
+    setError(null);
+    setNotice(null);
+    setBusy(true);
+    try {
+      await signInWithGoogle();
+    } catch (err: unknown) {
+      setError(formatAuthError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleResend = async () => {
-    if (!onResendVerification || busy) return;
+    if (!onResendVerification || busy || resendCooldown > 0) return;
     setError(null);
     setNotice(null);
     setBusy(true);
     try {
       await onResendVerification();
-      setNotice('A fresh confirmation email has been sent. Please check your inbox.');
+      setResendCooldown(60);
+      setNotice('A fresh confirmation email was requested. Check Inbox, Spam/Junk, and Promotions.');
     } catch (err: unknown) {
       setError(formatAuthError(err));
     } finally {
@@ -398,54 +456,85 @@ export function SignInView({
           {themeToggle}
         </header>
 
-        <main className="flex-1 flex items-center justify-center px-gutter-lg py-gutter-xl">
-          <article className="w-full max-w-md bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl p-gutter-xl flex flex-col gap-gutter-lg">
-            <header className="flex flex-col gap-gutter-xs">
+        <main className="flex-1 flex items-center justify-center px-gutter-lg py-gutter-lg">
+          <article className="w-full max-w-md bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl p-gutter-lg sm:p-gutter-xl flex flex-col gap-4">
+            <header className="flex flex-col gap-1.5">
               <p className="font-body text-body-sm text-light-secondary">
                 Account Verification · Step 2 of 2
               </p>
               <h1 className="font-display text-headline-lg text-light-primary leading-tight text-balance">
                 Confirm your email
               </h1>
-              <p className="font-body text-body-md text-light-on-surface-variant pt-1 text-pretty">
+              <p className="font-body text-body-sm sm:text-body-md text-light-on-surface-variant pt-0.5 text-pretty">
                 We sent a confirmation link to{' '}
                 <strong className="text-light-on-surface">{unverifiedEmail}</strong>. Open the
-                link to verify your account and sync your study progress.
+                link to unlock cross-device cloud sync.
+              </p>
+              <p className="font-body text-[0.78rem] text-light-on-surface-variant rounded-xl bg-light-surface-container-low border border-light-outline-variant px-3.5 py-2.5 text-pretty">
+                <strong>No email yet?</strong> Check your <strong>Spam / Junk / Promotions</strong>{' '}
+                folder for <em>noreply@gen-lang-client-0873954223.firebaseapp.com</em>. Firebase
+                verification emails can be delayed or filtered — you can start studying immediately
+                below or sign in with Google.
               </p>
             </header>
 
-            {error && (
+            {(error || verificationError) && (
               <p
                 role="alert"
-                className="font-body text-body-sm text-light-on-error-container bg-light-error-container rounded-xl px-gutter-md py-3"
+                className="font-body text-body-sm text-light-on-error-container bg-light-error-container rounded-xl px-gutter-md py-2.5"
               >
-                {error}
+                {error || verificationError}
               </p>
             )}
 
             {notice && (
-              <p className="font-body text-body-sm text-on-success-container bg-success-container rounded-xl px-gutter-md py-3">
+              <p className="font-body text-body-sm text-on-success-container bg-success-container rounded-xl px-gutter-md py-2.5">
                 {notice}
               </p>
             )}
 
-            <div className="flex flex-col gap-gutter-sm">
+            <div className="flex flex-col gap-2.5">
               <button
                 type="button"
                 disabled={busy}
                 onClick={handleCheckVerified}
-                className="w-full min-h-11 inline-flex items-center justify-center px-gutter-lg py-3 rounded-xl bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors disabled:opacity-60"
+                className="w-full min-h-11 inline-flex items-center justify-center px-gutter-lg py-2.5 rounded-xl bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors disabled:opacity-60"
               >
                 <span>{busy ? 'Checking...' : "I've Confirmed My Email — Continue"}</span>
               </button>
 
+              {onContinueLocalStudy && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={onContinueLocalStudy}
+                  className="w-full min-h-11 inline-flex items-center justify-center px-gutter-lg py-2.5 rounded-xl border border-light-primary/40 bg-light-secondary-container/60 text-light-primary font-label text-label-md hover:bg-light-secondary-container transition-colors disabled:opacity-60"
+                >
+                  <span>Continue Studying Now (Local Mode)</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 disabled={busy}
-                onClick={handleResend}
-                className="w-full min-h-11 inline-flex items-center justify-center px-gutter-lg py-2.5 rounded-xl border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-label text-label-md hover:bg-light-surface-container transition-colors disabled:opacity-60"
+                onClick={() => void handleGoogleSignIn()}
+                className="w-full min-h-11 inline-flex items-center justify-center gap-2 px-gutter-lg py-2.5 rounded-xl border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low transition-colors disabled:opacity-60"
               >
-                <span>Resend Confirmation Email</span>
+                <GoogleIcon />
+                <span>Continue with Google (Instant Verified)</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={busy || resendCooldown > 0}
+                onClick={handleResend}
+                className="w-full min-h-10 inline-flex items-center justify-center px-gutter-lg py-2 rounded-xl border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-label text-label-sm hover:bg-light-surface-container transition-colors disabled:opacity-60"
+              >
+                <span>
+                  {resendCooldown > 0
+                    ? `Resend Confirmation Email (${resendCooldown}s)`
+                    : 'Resend Confirmation Email'}
+                </span>
               </button>
 
               {onSignOutUnverified && (
@@ -453,7 +542,7 @@ export function SignInView({
                   type="button"
                   disabled={busy}
                   onClick={() => void onSignOutUnverified()}
-                  className="inline-flex items-center justify-center min-h-10 py-1 font-label text-label-md text-light-secondary hover:underline"
+                  className="inline-flex items-center justify-center min-h-9 py-1 font-label text-label-sm text-light-secondary hover:underline"
                 >
                   <span>Use a different email address</span>
                 </button>
@@ -462,7 +551,7 @@ export function SignInView({
           </article>
         </main>
 
-        <footer className="px-gutter-lg pb-gutter-lg">
+        <footer className="px-gutter-lg pb-gutter-md">
           <p className="font-body text-body-sm italic text-light-on-surface-variant text-center text-pretty">
             For exam preparation only. Not medical advice. Always follow current Australian
             guidelines and your supervising clinicians.
@@ -480,13 +569,13 @@ export function SignInView({
 
   return (
     <div className="min-h-screen w-full flex flex-col bg-light-background text-light-on-surface font-body">
-      {/* Clean 3-Zone Editorial Header */}
+      {/* Clean 3-Zone Editorial Header — compact so hero + Sign In fit inside 100% laptop viewport */}
       <header className="w-full border-b border-light-outline-variant bg-light-background">
-        <div className="max-w-7xl mx-auto px-gutter-lg sm:px-gutter-xl py-4 flex items-center justify-between gap-8">
+        <div className="max-w-7xl mx-auto px-gutter-lg sm:px-gutter-xl py-2.5 flex items-center justify-between gap-6">
           <button
             type="button"
             onClick={() => navigatePage('home')}
-            className="inline-flex items-center gap-2.5 font-display text-[1.3rem] font-semibold tracking-tight text-light-primary whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 font-display text-[1.22rem] font-semibold tracking-tight text-light-primary whitespace-nowrap shrink-0"
           >
             <BrandCrest className="w-6 h-6" />
             AMC MasterFLO
@@ -494,17 +583,17 @@ export function SignInView({
 
           <nav
             aria-label="Explore AMC MasterFLO"
-            className="hidden md:flex items-center gap-7 font-body text-[0.95rem] font-medium"
+            className="hidden md:flex items-center gap-7 font-body text-[0.92rem] font-medium"
           >
             {navItems.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => navigatePage(item.id)}
-                className={`py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                className={`py-0.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                   page === item.id
                     ? 'border-light-primary text-light-primary font-semibold'
-                    : 'border-transparent text-light-on-surface-variant hover:text-light-primary'
+                    : 'border-transparent text-light-primary/80 hover:text-light-primary'
                 }`}
               >
                 {item.label}
@@ -518,7 +607,7 @@ export function SignInView({
               <button
                 type="button"
                 onClick={() => openAuth('login')}
-                className="min-h-10 px-4 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container transition-colors whitespace-nowrap shrink-0"
+                className="min-h-9 px-4 py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container transition-colors whitespace-nowrap shrink-0"
               >
                 Sign In
               </button>
@@ -562,46 +651,46 @@ export function SignInView({
       <main className="flex-1 w-full max-w-7xl mx-auto px-gutter-lg sm:px-gutter-xl">
         {page === 'home' && (
           <>
-            {/* Page One Side-by-Side Editorial Hero Photo + Inline Sign In Card */}
-            <section className="pt-8 lg:pt-10 pb-10 lg:pb-12 grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg lg:gap-10 items-stretch">
-              <div className="relative lg:col-span-7 overflow-hidden rounded-2xl border border-light-outline-variant bg-[#163037] min-h-[460px] sm:min-h-[500px] lg:min-h-[540px] flex flex-col justify-end">
+            {/* Page One Side-by-Side Editorial Hero Photo + Inline Sign In Card — fits 100% zoom viewport */}
+            <section className="pt-3 lg:pt-4 pb-5 lg:pb-6 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-stretch">
+              <div className="relative lg:col-span-7 overflow-hidden rounded-2xl border border-light-outline-variant bg-[#1A424C] min-h-[380px] sm:min-h-[430px] lg:min-h-[450px] lg:h-[clamp(450px,calc(100svh-5.75rem),560px)] flex flex-col justify-end">
                 <img
-                  src={HERO_DOCTORS_PHOTO}
-                  alt="Two Australian hospital doctors reviewing clinical notes together beside a sunlit consulting room window"
+                  src={heroDoctorsTealImg}
+                  alt="Two Australian hospital doctors wearing slate-teal scrubs reviewing clinical notes together beside a sunlit consulting room window"
                   referrerPolicy="no-referrer"
-                  className="absolute inset-0 w-full h-full object-cover object-[94%_12%] sm:object-[92%_12%] lg:object-[95%_12%]"
+                  className="absolute inset-0 w-full h-full object-cover object-[92%_12%] sm:object-[90%_12%] lg:object-[92%_10%]"
                 />
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-[#0C2026]/95 via-[#0C2026]/55 to-transparent"
+                  className="absolute inset-0 bg-gradient-to-t from-[#12313A]/92 via-[#1C4955]/42 to-transparent"
                 />
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-r from-[#0C2026]/78 via-[#0C2026]/32 to-transparent"
+                  className="absolute inset-0 bg-gradient-to-r from-[#12313A]/72 via-[#1E4F5B]/24 to-transparent"
                 />
-                <div className="relative z-10 p-gutter-lg sm:px-8 sm:py-8 lg:px-10 lg:py-9 flex flex-col gap-3.5 max-w-2xl">
-                  <p className="font-body text-[0.95rem] sm:text-base font-medium text-[#DCEBEF] tracking-wide">
+                <div className="relative z-10 p-5 sm:px-7 sm:py-6 lg:px-8 lg:py-7 flex flex-col gap-2.5 max-w-2xl">
+                  <p className="font-body text-[0.875rem] sm:text-[0.95rem] font-medium text-[#D5E9EE] tracking-wide">
                     Australian Medical Council · Part 1 CAT &amp; Part 2 OSCE
                   </p>
-                  <h1 className="font-display text-[clamp(1.85rem,3.1vw,2.75rem)] leading-[1.08] font-medium tracking-tight text-[#F7F4EE] text-balance">
+                  <h1 className="font-display text-[clamp(1.65rem,2.6vw,2.45rem)] leading-[1.08] font-medium tracking-tight text-[#F7F4EE] text-balance">
                     Your Medical Career in Australia Starts Here.
                   </h1>
-                  <p className="font-body text-body-sm sm:text-body-md leading-relaxed text-[#F7F4EE]/90 max-w-xl text-pretty">
+                  <p className="font-body text-body-sm sm:text-[0.88rem] leading-snug text-[#F2EFE8]/92 max-w-xl text-pretty">
                     Guideline-first questions, aged-care &amp; preventive handbooks, and simulated
                     OSCE rooms built directly around eTG Complete, AMH, RACGP Red, White &amp;
                     Silver Books, and RCH guidelines.
                   </p>
-                  <div className="pt-1 flex flex-wrap items-center gap-3">
+                  <div className="pt-1 flex flex-wrap items-center gap-2.5">
                     <a
                       href="#pathways"
-                      className="min-h-11 px-5 py-2.5 rounded-xl bg-[#F7F4EE] text-[#163037] font-label text-label-md font-semibold inline-flex items-center justify-center hover:bg-[#EFEAE0] transition-colors whitespace-nowrap shrink-0"
+                      className="min-h-10 px-4 py-2 rounded-xl bg-[#F7F4EE] text-[#1D4954] font-label text-label-md font-semibold inline-flex items-center justify-center hover:bg-[#EFEAE0] transition-colors whitespace-nowrap shrink-0"
                     >
                       Explore Pathways
                     </a>
                     <button
                       type="button"
                       onClick={() => navigatePage('curriculum')}
-                      className="min-h-11 px-5 py-2.5 rounded-xl border border-[#F7F4EE]/45 text-[#F7F4EE] font-label text-label-md font-medium inline-flex items-center justify-center hover:bg-[#F7F4EE]/12 transition-colors whitespace-nowrap shrink-0"
+                      className="min-h-10 px-4 py-2 rounded-xl border border-[#F7F4EE]/55 text-[#F7F4EE] font-label text-label-md font-medium inline-flex items-center justify-center hover:bg-[#F7F4EE]/12 transition-colors whitespace-nowrap shrink-0"
                     >
                       Browse Curriculum →
                     </button>
@@ -612,28 +701,28 @@ export function SignInView({
               <div className="lg:col-span-5 flex flex-col justify-center">
                 <article
                   id="auth-card"
-                  className="w-full bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl p-gutter-lg sm:p-8 flex flex-col gap-5"
+                  className="w-full lg:h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl p-5 sm:p-6 flex flex-col justify-center gap-3"
                 >
-                  <header className="flex flex-col gap-2">
-                    <p className="font-body text-body-sm text-light-secondary">
+                  <header className="flex flex-col gap-1">
+                    <p className="font-body text-[0.78rem] font-medium text-light-primary">
                       {mode === 'login'
                         ? 'Candidate Desk'
                         : mode === 'signup'
                           ? 'New Candidate'
                           : 'Account Recovery'}
                     </p>
-                    <h2 className="font-display text-[1.8rem] leading-tight font-medium text-light-primary text-balance">
+                    <h2 className="font-display text-[1.55rem] leading-tight font-medium text-light-primary text-balance">
                       {mode === 'login'
                         ? 'Welcome Back'
                         : mode === 'signup'
                           ? 'Create your study desk'
                           : 'Reset your password'}
                     </h2>
-                    <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
+                    <p className="font-body text-[0.82rem] leading-snug text-light-on-surface-variant text-pretty">
                       {mode === 'login'
-                        ? 'Sign in with your email and password to pick up your streak, notes, and question history.'
+                        ? 'Sign in to pick up your streak, notes, and question history.'
                         : mode === 'signup'
-                          ? 'Save your XP, mock exams, crisp notes, and cloud progress across devices.'
+                          ? 'Save your XP, mock exams, notes, and cloud progress across devices.'
                           : 'Enter your registered email and we will send a password reset link.'}
                     </p>
                   </header>
@@ -650,7 +739,7 @@ export function SignInView({
                         aria-selected={mode === 'login'}
                         aria-controls="auth-mode-panel"
                         onClick={() => switchMode('login')}
-                        className={`min-h-11 py-2 rounded-lg font-label text-label-md transition-colors whitespace-nowrap ${
+                        className={`min-h-9 py-1.5 rounded-lg font-label text-label-sm transition-colors whitespace-nowrap ${
                           mode === 'login'
                             ? 'bg-light-surface-container-lowest text-light-primary border border-light-primary/35 font-semibold'
                             : 'text-light-primary/85 font-medium hover:text-light-primary hover:bg-light-surface-container-lowest/60'
@@ -664,7 +753,7 @@ export function SignInView({
                         aria-selected={mode === 'signup'}
                         aria-controls="auth-mode-panel"
                         onClick={() => switchMode('signup')}
-                        className={`min-h-11 py-2 rounded-lg font-label text-label-md transition-colors whitespace-nowrap ${
+                        className={`min-h-9 py-1.5 rounded-lg font-label text-label-sm transition-colors whitespace-nowrap ${
                           mode === 'signup'
                             ? 'bg-light-surface-container-lowest text-light-primary border border-light-primary/35 font-semibold'
                             : 'text-light-primary font-medium hover:bg-light-surface-container-lowest/60'
@@ -675,10 +764,10 @@ export function SignInView({
                     </div>
                   )}
 
-                  <form id="auth-mode-panel" onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
+                  <form id="auth-mode-panel" onSubmit={handleSubmit} className="flex flex-col gap-2.5" noValidate>
                     {mode === 'signup' && (
-                      <label className="flex flex-col gap-1.5">
-                        <span className="font-label text-label-md text-light-on-surface">
+                      <label className="flex flex-col gap-1">
+                        <span className="font-label text-label-sm text-light-on-surface">
                           Full name (optional)
                         </span>
                         <input
@@ -687,13 +776,13 @@ export function SignInView({
                           onChange={(e) => setFullName(e.target.value)}
                           placeholder="Dr. A. Patel"
                           autoComplete="name"
-                          className="w-full min-h-11 rounded-xl border border-light-outline-variant bg-light-background px-4 py-3 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant/70 focus:border-light-primary focus:outline-none"
+                          className="w-full min-h-10 rounded-xl border border-light-outline-variant bg-light-background px-3.5 py-2 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant/70 focus:border-light-primary focus:outline-none"
                         />
                       </label>
                     )}
 
-                    <label className="flex flex-col gap-1.5">
-                      <span className="font-label text-label-md text-light-on-surface">
+                    <label className="flex flex-col gap-1">
+                      <span className="font-label text-label-sm text-light-on-surface">
                         Email address
                       </span>
                       <input
@@ -704,21 +793,21 @@ export function SignInView({
                         placeholder="you@example.com"
                         inputMode="email"
                         autoComplete="email"
-                        className="w-full min-h-11 rounded-xl border border-light-outline-variant bg-light-background px-4 py-3 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant/70 focus:border-light-primary focus:outline-none"
+                        className="w-full min-h-10 rounded-xl border border-light-outline-variant bg-light-background px-3.5 py-2 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant/70 focus:border-light-primary focus:outline-none"
                       />
                     </label>
 
                     {mode !== 'reset' && (
-                      <label className="flex flex-col gap-1.5">
+                      <label className="flex flex-col gap-1">
                         <div className="flex items-center justify-between gap-gutter-sm">
-                          <span className="font-label text-label-md text-light-on-surface">
+                          <span className="font-label text-label-sm text-light-on-surface">
                             Password
                           </span>
                           {mode === 'login' && (
                             <button
                               type="button"
                               onClick={() => switchMode('reset')}
-                              className="font-label text-label-sm text-light-secondary hover:text-light-primary hover:underline whitespace-nowrap"
+                              className="font-label text-[0.72rem] text-light-primary hover:underline whitespace-nowrap"
                             >
                               Forgot password?
                             </button>
@@ -733,13 +822,13 @@ export function SignInView({
                               mode === 'signup' ? 'At least 6 characters' : 'Enter your password'
                             }
                             autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-                            className="w-full min-h-11 rounded-xl border border-light-outline-variant bg-light-background pl-4 pr-12 py-3 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant/70 focus:border-light-primary focus:outline-none"
+                            className="w-full min-h-10 rounded-xl border border-light-outline-variant bg-light-background pl-3.5 pr-11 py-2 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant/70 focus:border-light-primary focus:outline-none"
                           />
                           <button
                             type="button"
                             onClick={() => setShowPassword((prev) => !prev)}
                             aria-label={showPassword ? 'Hide password' : 'Show password'}
-                            className="absolute right-2 inline-flex items-center justify-center w-9 h-9 rounded-lg text-light-on-surface-variant hover:text-light-primary transition-colors"
+                            className="absolute right-1.5 inline-flex items-center justify-center w-8 h-8 rounded-lg text-light-on-surface-variant hover:text-light-primary transition-colors"
                           >
                             <EyeIcon hidden={showPassword} />
                           </button>
@@ -750,14 +839,14 @@ export function SignInView({
                     {error && (
                       <p
                         role="alert"
-                        className="font-body text-body-sm text-light-on-error-container bg-light-error-container rounded-xl px-4 py-3"
+                        className="font-body text-[0.76rem] text-light-on-error-container bg-light-error-container rounded-xl px-3 py-2"
                       >
                         {error}
                       </p>
                     )}
 
                     {notice && (
-                      <p className="font-body text-body-sm text-on-success-container bg-success-container rounded-xl px-4 py-3">
+                      <p className="font-body text-[0.76rem] text-on-success-container bg-success-container rounded-xl px-3 py-2">
                         {notice}
                       </p>
                     )}
@@ -765,7 +854,7 @@ export function SignInView({
                     <button
                       type="submit"
                       disabled={busy}
-                      className="mt-1 w-full min-h-12 inline-flex items-center justify-center px-gutter-lg py-3 rounded-xl bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors disabled:opacity-60"
+                      className="mt-0.5 w-full min-h-10 inline-flex items-center justify-center px-gutter-lg py-2.5 rounded-xl bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors disabled:opacity-60"
                     >
                       <span>
                         {busy
@@ -773,18 +862,30 @@ export function SignInView({
                           : mode === 'login'
                             ? 'Sign In'
                             : mode === 'signup'
-                              ? 'Create Account & Send Confirmation'
+                              ? 'Create Account'
                               : 'Send Password Reset Link'}
                       </span>
                     </button>
 
+                    {mode !== 'reset' && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void handleGoogleSignIn()}
+                        className="w-full min-h-10 inline-flex items-center justify-center gap-2 px-gutter-md py-2 rounded-xl border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:bg-light-surface-container-low transition-colors disabled:opacity-60"
+                      >
+                        <GoogleIcon />
+                        <span>Continue with Google</span>
+                      </button>
+                    )}
+
                     {mode === 'login' && (
-                      <p className="text-center font-body text-body-sm text-light-on-surface-variant pt-1">
+                      <p className="text-center font-body text-[0.78rem] text-light-on-surface-variant">
                         New to AMC MasterFLO?{' '}
                         <button
                           type="button"
                           onClick={() => switchMode('signup')}
-                          className="font-label text-label-md font-semibold text-light-primary hover:underline underline-offset-4 whitespace-nowrap"
+                          className="font-label text-[0.78rem] font-semibold text-light-primary hover:underline underline-offset-4 whitespace-nowrap"
                         >
                           Create an account →
                         </button>
@@ -795,14 +896,14 @@ export function SignInView({
                       <button
                         type="button"
                         onClick={() => switchMode('login')}
-                        className="inline-flex items-center justify-center min-h-11 py-1 font-label text-label-md text-light-secondary hover:underline"
+                        className="inline-flex items-center justify-center min-h-9 py-1 font-label text-label-sm text-light-primary hover:underline"
                       >
                         <span>Back to Sign In</span>
                       </button>
                     )}
                   </form>
 
-                  <p className="pt-4 border-t border-light-outline-variant font-body text-body-sm text-light-on-surface-variant text-pretty">
+                  <p className="pt-2.5 border-t border-light-outline-variant font-body text-[0.75rem] leading-snug text-light-on-surface-variant text-pretty">
                     Existing study progress in this browser carries over automatically when you
                     sign in or create an account.
                   </p>
@@ -929,10 +1030,10 @@ export function SignInView({
               <figure className="lg:col-span-7 flex flex-col gap-3">
                 <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-light-surface-container-low">
                   <img
-                    src={clinicalLibraryArchImg}
-                    alt="Sunlit Australian medical library reading room with tall slate-teal steel windows overlooking eucalyptus trees, warm linen plaster walls, and pale oak study tables"
+                    src={amcOsceClinicalDeskImg}
+                    alt="Doctor in slate-teal scrubs annotating a 12-lead ECG strip beside a chest X-ray tablet, blood pressure cuff, reflex hammer, and OSCE chest pain protocol clipboard in a sunlit Australian consulting room"
                     referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover object-center"
+                    className="w-full h-full object-cover object-top"
                   />
                 </div>
                 <figcaption className="flex flex-col gap-2 pt-1">
