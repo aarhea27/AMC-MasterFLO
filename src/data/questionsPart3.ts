@@ -1,3 +1,15 @@
+import ctEpiduralImg from '../assets/images/ct_epidural_hematoma_1798455073504.jpg';
+import ctSubarachnoidImg from '../assets/images/ct_subarachnoid_haem_1798645601103.jpg';
+import ctgLateDecelsImg from '../assets/images/ctg_late_decels_1798645526638.jpg';
+import cxrLobarPneumoniaImg from '../assets/images/cxr_lobar_pneumonia_1798645528345.jpg';
+import cxrTensionPneumoImg from '../assets/images/cxr_tension_pneumo_1798455070333.jpg';
+import dermErythemaMigransImg from '../assets/images/derm_erythema_migrans_1798645528628.jpg';
+import dermHerpesZosterImg from '../assets/images/derm_herpes_zoster_1798455072721.jpg';
+import dermMelanomaImg from '../assets/images/derm_melanoma_abcde_1798645600372.jpg';
+import ecgAfCleanImg from '../assets/images/ecg_af_rhythm_clean_1798645601934.jpg';
+import ecgStemiImg from '../assets/images/ecg_stemi_anterior_1798455070185.jpg';
+import fundusPapilloedemaImg from '../assets/images/fundus_papilloedema_1798645526754.jpg';
+import otoscopeAomImg from '../assets/images/otoscope_acute_om_1798645527740.jpg';
 import type { McqQuestion } from '../types';
 
 export const QUESTIONS_PART_3: McqQuestion[] = [
@@ -409,7 +421,7 @@ export const QUESTIONS_PART_3: McqQuestion[] = [
     specialty: 'Cardiology',
     pattern: 'Diagnosis',
     guideline: 'Heart Foundation / CSANZ ACS Guidelines',
-    image: '/src/assets/images/ecg_stemi_anterior_1798455070185.jpg',
+    image: ecgStemiImg,
     imageAlt: '12-lead ECG tracing showing convex ST-segment elevation across anterior precordial leads with reciprocal inferior ST depression',
     imageCaption: 'Figure: Presenting 12-lead ECG (25 mm/s, 10 mm/mV)',
     stem: 'A 56-year-old man presents to a metro emergency department with 45 minutes of crushing central chest pain radiating to his left arm, diaphoresis, and nausea. Vital signs: HR 94 bpm, BP 132/82 mmHg, SpO2 96% on room air. His presenting 12-lead ECG is shown above.',
@@ -437,7 +449,7 @@ export const QUESTIONS_PART_3: McqQuestion[] = [
     specialty: 'Emergency Medicine',
     pattern: 'Next Step',
     guideline: 'Australian Emergency Medicine / Thoracic Society',
-    image: '/src/assets/images/cxr_tension_pneumo_1798455070333.jpg',
+    image: cxrTensionPneumoImg,
     imageAlt: 'Erect posteroanterior chest radiograph showing a large right-sided pneumothorax with visible visceral pleural line and collapsed right lung',
     imageCaption: 'Figure: Erect PA chest radiograph on presentation',
     stem: 'A 24-year-old tall, thin man presents to ED with sudden-onset right-sided pleuritic chest pain and acute dyspnoea starting 2 hours ago. Vital signs: HR 104 bpm, BP 118/74 mmHg, RR 24/min, SpO2 94% on room air. Breath sounds are markedly reduced over the right hemithorax. His erect PA chest X-ray is shown above.',
@@ -464,7 +476,7 @@ export const QUESTIONS_PART_3: McqQuestion[] = [
     specialty: 'Dermatology',
     pattern: 'Management',
     guideline: "Therapeutic Guidelines (eTG) / Murtagh's GP",
-    image: '/src/assets/images/derm_herpes_zoster_1798455072721.jpg',
+    image: dermHerpesZosterImg,
     imageAlt: 'Unilateral grouped vesicles on an erythematous base distributed along a single right thoracic dermatome stopping at the midline',
     imageCaption: 'Figure: Clinical photograph of the posterior thorax (48 hours after onset)',
     stem: 'A 67-year-old immunocompetent man presents with 48 hours of burning right-sided mid-back pain followed by the skin eruption shown above. He is afebrile and has no ocular or facial involvement.',
@@ -492,7 +504,7 @@ export const QUESTIONS_PART_3: McqQuestion[] = [
     specialty: 'Emergency Medicine',
     pattern: 'Diagnosis',
     guideline: 'Australian Trauma & Neurosurgery Guidelines',
-    image: '/src/assets/images/ct_epidural_hematoma_1798455073504.jpg',
+    image: ctEpiduralImg,
     imageAlt: 'Non-contrast axial CT head showing a bright hyperdense biconvex lens-shaped extra-axial collection compressing the right temporoparietal brain',
     imageCaption: 'Figure: Non-contrast axial CT brain',
     stem: 'A 26-year-old cyclist falls and strikes the right side of his head on the kerb. He briefly loses consciousness for 1 minute, then wakes up talking coherently (lucid interval). Two hours later in ED, he rapidly becomes drowsy (GCS drops from 15 to 11) with a dilating right pupil. His non-contrast CT head is shown above.',
@@ -511,6 +523,222 @@ export const QUESTIONS_PART_3: McqQuestion[] = [
     rationalePoints: [
       { drugOrOption: 'Subdural haematoma', explanation: 'forms a concave crescent-shaped collection from torn bridging veins that can cross suture lines.' },
       { drugOrOption: 'Thrombolysis (alteplase)', explanation: 'is catastrophic and strictly contraindicated in intracranial haemorrhage.' },
+    ],
+  },
+  {
+    id: 'q-img-ecg-afib',
+    trackId: 'handbook',
+    specialty: 'Cardiology',
+    pattern: 'Management',
+    guideline: 'NHFA / CSANZ Atrial Fibrillation Guidelines',
+    image: ecgAfCleanImg,
+    imageAlt: 'Continuous lead II ECG rhythm strip showing irregularly irregular narrow QRS complexes with absent P waves and fine fibrillatory baseline',
+    imageCaption: 'Figure: Continuous rhythm strip (25 mm/s, 10 mm/mV)',
+    stem: 'A 71-year-old man with hypertension and type 2 diabetes presents to a Brisbane GP clinic with 5 days of palpitations and mild exertional dyspnoea. Observations: HR 118 bpm (irregularly irregular pulse), BP 136/82 mmHg, SpO2 97% on room air, afebrile. He has no chest pain or heart failure. His rhythm strip is shown above.',
+    leadIn: 'Based on the rhythm strip and Australian AF guidelines, what is the most appropriate management plan?',
+    options: [
+      { letter: 'A', text: 'Atrial fibrillation — commence rate control (e.g. beta-blocker) and long-term oral anticoagulation (DOAC preferred over warfarin if no mechanical valve/moderate-severe mitral stenosis)' },
+      { letter: 'B', text: 'Sinus arrhythmia — reassure and discharge without further testing' },
+      { letter: 'C', text: 'Immediate synchronised DC cardioversion without anticoagulation' },
+      { letter: 'D', text: 'Ventricular tachycardia — administer IV amiodarone immediately' },
+      { letter: 'E', text: 'Atrial fibrillation — start low-dose aspirin monotherapy for stroke prevention' },
+    ],
+    correctOption: 'A',
+    rationaleTitle: 'Atrial Fibrillation — Rate Control & Stroke Prevention (CHA2DS2-VA)',
+    rationaleBody:
+      'The rhythm strip demonstrates an irregularly irregular rhythm with narrow QRS complexes, completely absent P waves, and a fine fibrillatory baseline — diagnostic of atrial fibrillation (AF). Note the Australian NHFA/CSANZ guideline uses the sexless CHA2DS2-VA score: Age 65–74 (1), Hypertension (1), Diabetes (1) = 3 (≥2 strongly recommends oral anticoagulation, preferring a DOAC such as apixaban or rivaroxaban). Because onset is >48 hours and he is haemodynamically stable, rate control plus anticoagulation is safest; never perform cardioversion before 3 weeks of anticoagulation or TOE excluding left atrial appendage thrombus.',
+    rationalePoints: [
+      { drugOrOption: 'Aspirin monotherapy', explanation: 'is no longer recommended for stroke prevention in AF because it offers minimal protection with bleeding risk.' },
+      { drugOrOption: 'Immediate cardioversion', explanation: 'carries high thromboembolic stroke risk when AF duration exceeds 48 hours without prior anticoagulation.' },
+    ],
+  },
+  {
+    id: 'q-img-ctg-late',
+    trackId: 'ranzcog-ranzcp',
+    specialty: 'Obstetrics & Gynaecology',
+    pattern: 'Next Step',
+    guideline: 'RANZCOG Intrapartum Fetal Surveillance Guideline',
+    image: ctgLateDecelsImg,
+    imageAlt: 'Cardiotocography trace showing baseline fetal heart rate ~138 bpm, reduced variability, and repetitive U-shaped decelerations beginning after uterine contraction peaks',
+    imageCaption: 'Figure: Intrapartum cardiotocography (CTG) — 1 cm/min paper speed',
+    stem: 'A 32-year-old primigravida at 40+4 weeks gestation in active labour (6 cm dilated, oxytocin infusion running) has the CTG tracing shown above.',
+    leadIn: 'What is the primary CTG abnormality and immediate first-line bedside action?',
+    options: [
+      { letter: 'A', text: 'Repetitive late decelerations with reduced variability indicating uteroplacental insufficiency — immediately cease oxytocin, reposition maternal left lateral, assess BP/vaginal exam, and notify senior obstetric team for urgent review/birth' },
+      { letter: 'B', text: 'Normal early decelerations from fetal head compression — continue oxytocin unchanged' },
+      { letter: 'C', text: 'Benign sinusoidal pattern — encourage supine positioning and observe for 2 hours' },
+      { letter: 'D', text: 'Fetal sleep cycle — perform immediate elective hysterectomy' },
+      { letter: 'E', text: 'Variable decelerations only — double the oxytocin infusion rate to expedite labour' },
+    ],
+    correctOption: 'A',
+    rationaleTitle: 'Abnormal CTG: Late Decelerations & Uteroplacental Insufficiency',
+    rationaleBody:
+      'Repetitive symmetrical U-shaped decelerations whose nadir occurs clearly AFTER the peak of each uterine contraction, paired with markedly reduced baseline variability, are classic late decelerations reflecting fetal hypoxia/acidaemia from uteroplacental insufficiency. Under RANZCOG guidelines, immediately initiate intrauterine resuscitation: stop oxytocin (tachysystole/hyperstimulation), turn left lateral (relieve aortocaval compression), check maternal BP/observations, perform a vaginal exam (exclude cord prolapse, assess progress), and escalate urgently for obstetric review (fetal scalp lactate or expedited delivery).',
+    rationalePoints: [
+      { drugOrOption: 'Early decelerations', explanation: 'mirror uterine contractions (nadir aligns with peak) and usually maintain normal baseline variability (5–25 bpm).' },
+      { drugOrOption: 'Continuing/increasing oxytocin', explanation: 'worsens placental hypoperfusion and accelerates fetal metabolic acidaemia.' },
+    ],
+  },
+  {
+    id: 'q-img-fundus-pap',
+    trackId: 'clinical-assessment',
+    specialty: 'Ophthalmology',
+    pattern: 'Next Step',
+    guideline: 'Australian Neurology & Emergency Medicine Guidelines',
+    image: fundusPapilloedemaImg,
+    imageAlt: 'Retinal fundus photograph showing a swollen elevated optic disc with blurred margins, venous engorgement, cotton-wool spots, and radiating flame-shaped haemorrhages',
+    imageCaption: 'Figure: Direct ophthalmoscopy / fundus photograph (both eyes similar)',
+    stem: 'A 29-year-old woman with BMI 34 presents with 3 weeks of morning-predominant dull global headache worse on coughing/straining, brief greying-out of vision when bending over (transient visual obscurations), and pulsatile tinnitus. Her fundus photograph is shown above (bilateral findings).',
+    leadIn: 'What is the immediate priority investigation before performing any lumbar puncture?',
+    options: [
+      { letter: 'A', text: 'Urgent neuroimaging (CT brain / MRI brain + MR venography) to exclude a space-occupying lesion or cerebral venous sinus thrombosis before lumbar puncture' },
+      { letter: 'B', text: 'Immediate blind bedside lumbar puncture in the GP clinic' },
+      { letter: 'C', text: 'Prescribe oral sumatriptan and review in 3 months for migraine' },
+      { letter: 'D', text: 'Topical chloramphenicol eye drops for bilateral optic neuritis' },
+      { letter: 'E', text: 'Start high-dose oral prednisolone before any imaging' },
+    ],
+    correctOption: 'A',
+    rationaleTitle: 'Bilateral Papilloedema — Never LP Before Neuroimaging',
+    rationaleBody:
+      'The fundus photograph shows classic papilloedema: swollen hyperaemic optic disc with blurred margins, engorged tortuous veins, cotton-wool spots, and peripapillary flame-shaped haemorrhages. In a young woman with raised ICP features, idiopathic intracranial hypertension (IIH) is high on the differential — BUT urgent CT/MRI brain with MR venography MUST be performed FIRST to exclude mass lesion, hydrocephalus, or cerebral venous sinus thrombosis (CVST), because performing an LP with a mass lesion risks fatal tonsillar herniation.',
+    rationalePoints: [
+      { drugOrOption: 'Immediate LP before imaging', explanation: 'is contraindicated when papilloedema is present due to risk of brainstem/tonsillar herniation.' },
+      { drugOrOption: 'Migraine treatment alone', explanation: 'delays diagnosis of sight-threatening raised intracranial pressure and potentially fatal CVST.' },
+    ],
+  },
+  {
+    id: 'q-img-otoscope-aom',
+    trackId: 'rch',
+    specialty: 'Paediatrics',
+    pattern: 'Management',
+    guideline: 'RCH Melbourne CPG — Acute Otitis Media / eTG',
+    image: otoscopeAomImg,
+    imageAlt: 'Otoscopic photograph of a markedly erythematous, bulging paediatric tympanic membrane with obscured bony landmarks and middle-ear purulent effusion',
+    imageCaption: 'Figure: Right otoscopic view in a febrile 14-month-old child',
+    stem: 'A 14-month-old non-Indigenous boy presents to a Melbourne GP clinic with 2 days of fever (38.8 °C), irritability, and tugging at his right ear following a viral URTI. He is alert, well hydrated, and has no mastoid swelling. Otoscopy of the right ear is shown above; the left tympanic membrane is normal.',
+    leadIn: 'According to RCH Melbourne CPGs and eTG, what is the most appropriate management?',
+    options: [
+      { letter: 'A', text: 'Optimise analgesia (paracetamol/ibuprofen) and consider oral amoxicillin (15 mg/kg/dose TDS for 5 days) given age <2 years with severe/bulging unilateral AOM, or safety-netted watchful waiting with 48-hour review if mild' },
+      { letter: 'B', text: 'Immediate intravenous ceftriaxone and urgent mastoidectomy' },
+      { letter: 'C', text: 'Topical ciprofloxacin ear drops alone with intact tympanic membrane' },
+      { letter: 'D', text: 'Oral antihistamines and nasal decongestant drops for 14 days' },
+      { letter: 'E', text: 'Urgent tympanostomy tubes (grommets) on the first presentation' },
+    ],
+    correctOption: 'A',
+    rationaleTitle: 'Paediatric Acute Otitis Media (AOM) — RCH / eTG First-Line Care',
+    rationaleBody:
+      'Otoscopy demonstrates the hallmark of true AOM: a markedly erythematous, bulging tympanic membrane with loss of normal bony landmarks and visible middle-ear effusion/pus. First-line management is always regular analgesia (paracetamol or ibuprofen). Under RCH/eTG guidelines, immediate oral amoxicillin is indicated for children who are systemically unwell, <6 months, Aboriginal/Torres Strait Islander (high risk of perforation/CSOM), bilateral AOM <2 years, or persistent symptoms >48 hours — for a well 14-month-old with severe bulging tympanic membrane, amoxicillin 15 mg/kg TDS (or delayed prescription if mild with reliable 48h review) is appropriate.',
+    rationalePoints: [
+      { drugOrOption: 'Topical antibiotic drops', explanation: 'cannot penetrate an intact tympanic membrane (reserved for acute otitis externa or otorrhoea via perforation/grommet).' },
+      { drugOrOption: 'Antihistamines/decongestants', explanation: 'show no benefit in AOM and carry adverse effects in young children.' },
+    ],
+  },
+  {
+    id: 'q-img-cxr-cap',
+    trackId: 'etg',
+    specialty: 'Respiratory Medicine',
+    pattern: 'Management',
+    guideline: 'eTG Complete — Community-Acquired Pneumonia (CAP)',
+    image: cxrLobarPneumoniaImg,
+    imageAlt: 'PA chest radiograph showing dense right lower zone consolidation with visible air bronchograms consistent with lobar pneumonia',
+    imageCaption: 'Figure: Presenting PA chest radiograph',
+    stem: 'A 48-year-old previously well man presents with 3 days of fever (38.9 °C), productive cough with rusty sputum, and right-sided pleuritic chest pain. Observations: HR 96 bpm, BP 124/78 mmHg, RR 22/min, SpO2 95% on room air, alert and orientated (CORB score 0). His chest X-ray is shown above.',
+    leadIn: 'According to Australian Therapeutic Guidelines (eTG), what is the preferred empiric antibiotic regimen for mild-to-moderate outpatient CAP?',
+    options: [
+      { letter: 'A', text: 'Oral amoxicillin 1 g three times daily for 5–7 days (adding doxycycline if atypical pathogen suspected or inadequate response at 48 hours)' },
+      { letter: 'B', text: 'Oral ciprofloxacin 500 mg twice daily as first-line monotherapy' },
+      { letter: 'C', text: 'Intravenous meropenem and vancomycin for 14 days' },
+      { letter: 'D', text: 'Oral flucloxacillin monotherapy for 3 days' },
+      { letter: 'E', text: 'Oral cefalexin alone for 10 days' },
+    ],
+    correctOption: 'A',
+    rationaleTitle: 'Lobar Community-Acquired Pneumonia (eTG First-Line Therapy)',
+    rationaleBody:
+      'The PA chest radiograph demonstrates classic dense right lower zone consolidation with air bronchograms, consistent with pneumococcal lobar pneumonia. Using the Australian CORB severity score (Confusion, Oxygen <90%, RR ≥30, BP <90/60), this patient scores 0 (mild CAP suitable for outpatient care). First-line eTG therapy is high-dose oral amoxicillin 1 g TDS (or doxycycline 100 mg BD for penicillin hypersensitivity). Always repeat a CXR in 6 weeks for patients aged >50 or smokers to confirm resolution and exclude underlying malignancy.',
+    rationalePoints: [
+      { drugOrOption: 'Ciprofloxacin', explanation: 'has poor activity against Streptococcus pneumoniae and should never be used empirically for CAP.' },
+      { drugOrOption: 'Cefalexin / flucloxacillin', explanation: 'lack reliable antipneumococcal coverage for community-acquired pneumonia.' },
+    ],
+  },
+  {
+    id: 'q-img-ct-sah',
+    trackId: 'handbook',
+    specialty: 'Emergency Medicine',
+    pattern: 'Diagnosis',
+    guideline: 'Australian Acute Stroke & Neurosurgery Guidelines',
+    image: ctSubarachnoidImg,
+    imageAlt: 'Non-contrast axial CT head showing bright star-shaped hyperdense blood filling the basal cisterns and Sylvian fissures',
+    imageCaption: 'Figure: Non-contrast axial CT brain',
+    stem: 'A 49-year-old smoker presents to ED with sudden-onset "worst headache of my life" that peaked instantaneously while lifting groceries, accompanied by vomiting, photophobia, and neck stiffness. GCS is 14. Her non-contrast CT brain is shown above.',
+    leadIn: 'What is the diagnosis and key immediate pharmacological therapy to reduce delayed cerebral ischaemia?',
+    options: [
+      { letter: 'A', text: 'Acute aneurysmal subarachnoid haemorrhage (SAH) — urgent neurosurgical referral, CT angiography, and oral nimodipine (60 mg 4-hourly)' },
+      { letter: 'B', text: 'Bacterial meningitis — IV dexamethasone alone without neurosurgical input' },
+      { letter: 'C', text: 'Acute subdural haematoma — urgent IV heparin infusion' },
+      { letter: 'D', text: 'Migraine with aura — discharge on oral ibuprofen and rizatriptan' },
+      { letter: 'E', text: 'Normal CT brain — reassure patient that SAH is excluded' },
+    ],
+    correctOption: 'A',
+    rationaleTitle: 'Acute Aneurysmal Subarachnoid Haemorrhage on Non-Contrast CT',
+    rationaleBody:
+      'Hyperdense star-shaped blood filling the basal (suprasellar) cisterns and extending into both Sylvian fissures is pathognomonic for acute aneurysmal subarachnoid haemorrhage (SAH). Immediate priorities include airway/BP control (avoid severe hypotension/hypertension), reversal of any anticoagulation, urgent CT angiography and neurosurgical/neurointerventional referral for aneurysm securing (coiling/clipping), and oral nimodipine 60 mg 4-hourly to reduce vasospasm-related delayed cerebral ischaemia and improve functional outcome.',
+    rationalePoints: [
+      { drugOrOption: 'IV heparin', explanation: 'would worsen catastrophic intracranial bleeding.' },
+      { drugOrOption: 'Diagnostic pearl', explanation: 'if CT head performed >6 hours after onset is normal in thunderclap headache, proceed to LP looking for xanthochromia.' },
+    ],
+  },
+  {
+    id: 'q-img-derm-melanoma',
+    trackId: 'racgp',
+    specialty: 'Dermatology',
+    pattern: 'Next Step',
+    guideline: 'Cancer Council Australia / RACGP Red Book — Melanoma',
+    image: dermMelanomaImg,
+    imageAlt: 'Macro clinical photograph of an asymmetric pigmented lesion with irregular notched borders, variegated brown-black-grey colours, and a blue-white veil',
+    imageCaption: 'Figure: Macroscopic photograph of a changing 11 mm back lesion',
+    stem: 'A 58-year-old fair-skinned Queensland gardener presents for a skin check after his wife noticed an enlarging, darkening mole on his upper back over 4 months. The lesion measures 11 mm and is shown above.',
+    leadIn: 'According to Australian Cancer Council Melanoma guidelines, what is the gold-standard next step?',
+    options: [
+      { letter: 'A', text: 'Full-thickness excisional biopsy with a narrow 2 mm clinical margin (deep into subcutaneous fat) for accurate Breslow thickness staging' },
+      { letter: 'B', text: 'Liquid nitrogen cryotherapy and review in 6 months' },
+      { letter: 'C', text: 'Shave biopsy to avoid scarring on the upper back' },
+      { letter: 'D', text: 'Immediate wide local excision with 3 cm margins before histology' },
+      { letter: 'E', text: 'Topical imiquimod cream for 6 weeks' },
+    ],
+    correctOption: 'A',
+    rationaleTitle: 'Suspected Melanoma — Narrow-Margin Excisional Biopsy',
+    rationaleBody:
+      'This lesion displays classic ABCDE warning signs of superficial spreading melanoma: Asymmetry, Border irregularity, Colour variegation (including blue-white veil), Diameter >6 mm, and Evolution. Australia has the highest melanoma incidence globally. The Cancer Council guideline mandates a full-thickness elliptical EXCISIONAL biopsy with a 2 mm clinical margin (extending into subcutaneous fat) oriented along lymphatic drainage lines so the pathologist can accurately measure Breslow thickness — never shave, punch (except rarely in huge/facial lesions), or freeze suspicious pigmented lesions.',
+    rationalePoints: [
+      { drugOrOption: 'Shave biopsy / cryotherapy', explanation: 'transects the base of the lesion, prevents Breslow staging, or destroys pathology completely.' },
+      { drugOrOption: 'Immediate wide local excision (1–2 cm)', explanation: 'is performed AFTER histology confirms melanoma and Breslow depth; doing it upfront risks distorting sentinel lymph node mapping.' },
+    ],
+  },
+  {
+    id: 'q-img-derm-migrans',
+    trackId: 'etg',
+    specialty: 'Infectious Diseases',
+    pattern: 'Diagnosis',
+    guideline: 'Australian Department of Health / eTG — Returned Traveller',
+    image: dermErythemaMigransImg,
+    imageAlt: 'Clinical photograph of a single expanding annular erythematous targetoid rash with central clearing on an adult forearm',
+    imageCaption: 'Figure: Expanding annular lesion on left forearm (day 10 post-hike)',
+    stem: 'A 36-year-old software engineer presents to a Sydney GP clinic with low-grade fever, myalgia, and the painless expanding rash shown above, noticed 10 days after returning from a hiking holiday in the northeast United States (Massachusetts).',
+    leadIn: 'What is the most likely diagnosis and appropriate Australian-guideline management?',
+    options: [
+      { letter: 'A', text: 'Erythema migrans (early localised Lyme disease acquired overseas) — treat clinically with oral doxycycline 100 mg BD for 14 days without waiting for serology' },
+      { letter: 'B', text: 'Tinea corporis — prescribe topical terbinafine cream and reassure' },
+      { letter: 'C', text: 'Australian locally acquired Lyme disease — inform patient that Ixodes ticks in Sydney transmit Borrelia burgdorferi' },
+      { letter: 'D', text: 'Urticaria — prescribe oral cetirizine alone' },
+      { letter: 'E', text: 'Secondary syphilis — intramuscular benzathine penicillin immediately' },
+    ],
+    correctOption: 'A',
+    rationaleTitle: 'Erythema Migrans — Returned Traveller Clinical Trap',
+    rationaleBody:
+      'An expanding painless bullseye (targetoid) annular lesion with central clearing after overseas travel to an endemic area (northeast US, Europe) is classic erythema migrans (early Lyme disease caused by Borrelia burgdorferi). Treat immediately on clinical diagnosis with oral doxycycline (100 mg BD for 10–14 days; amoxicillin in young children/pregnancy) without waiting for early serology (which is often falsely negative in the first weeks). Crucial Australian exam pearl: classic Lyme disease (B. burgdorferi) is NOT endemic in Australia — always take a careful travel history!',
+    rationalePoints: [
+      { drugOrOption: 'Tinea corporis', explanation: 'typically shows raised scaly advancing borders, pruritus, and positive skin scrapings — unlike painless smooth erythema migrans.' },
+      { drugOrOption: 'Australian acquisition claim', explanation: 'is incorrect; Lyme disease is recognised in Australia strictly in travellers returning from overseas endemic regions.' },
     ],
   },
 ];

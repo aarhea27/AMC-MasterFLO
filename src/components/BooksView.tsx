@@ -26,6 +26,8 @@ import {
 } from '../data/handbooksData';
 import { QUESTION_PATTERNS } from '../data/questions';
 import type { AccountProgress, RouteId } from '../types';
+import { AuQuickToolsPanel } from './AuQuickToolsPanel';
+import { ExamDemosAudioPanel } from './ExamDemosAudioPanel';
 import { ReferenceLibraryView } from './ReferenceLibraryView';
 
 interface BooksViewProps {
@@ -49,6 +51,8 @@ export function BooksView({ account, onNavigate, onOpenTrack }: BooksViewProps) 
     | 'silver-book'
     | 'pediatrics'
     | 'murtagh-9'
+    | 'au-tools'
+    | 'exam-demos'
   >('blue-book');
 
   const combinedQuestions = useMemo(() => {
@@ -295,6 +299,8 @@ export function BooksView({ account, onNavigate, onOpenTrack }: BooksViewProps) 
               { id: 'silver-book', label: 'RACGP Silver Book 5th' },
               { id: 'pediatrics', label: 'Kaplan Paediatrics → AU' },
               { id: 'murtagh-9', label: 'John Murtagh 9th Edn' },
+              { id: 'au-tools', label: 'AU Quick Tools' },
+              { id: 'exam-demos', label: 'Exam Demos & Audio' },
             ] as const
           ).map((t) => (
             <button
@@ -312,7 +318,11 @@ export function BooksView({ account, onNavigate, onOpenTrack }: BooksViewProps) 
           ))}
         </div>
 
-        {handbookTab === 'blue-book' ? (
+        {handbookTab === 'au-tools' ? (
+          <AuQuickToolsPanel />
+        ) : handbookTab === 'exam-demos' ? (
+          <ExamDemosAudioPanel />
+        ) : handbookTab === 'blue-book' ? (
           <div className="flex flex-col gap-gutter-md">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-gutter-sm">
               <div className="p-3 rounded border border-light-outline-variant bg-light-surface-container-low">

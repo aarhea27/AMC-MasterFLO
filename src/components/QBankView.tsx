@@ -24,6 +24,7 @@ import type {
   RouteId,
   SrsRating,
 } from '../types';
+import { CatAdaptivePanel } from './CatAdaptivePanel';
 import { NoteEditor } from './NoteEditor';
 import { VideoExplainerPlayer } from './VideoExplainerPlayer';
 
@@ -58,7 +59,7 @@ interface QBankViewProps {
   onSaveCustomNote?: (note: Omit<CustomNote, 'id' | 'createdAt' | 'updatedAt'>) => void;
 }
 
-type SessionMode = 'tutor' | 'exam';
+type SessionMode = 'tutor' | 'exam' | 'cat';
 type ExamPhase = 'setup' | 'active' | 'summary';
 
 const SECONDS_PER_AMC_MCQ = 84; // Verified: 150 MCQs in 210 minutes (3.5 hours)
@@ -843,6 +844,17 @@ export function QBankView({
             >
               Exam Mode
             </button>
+            <button
+              type="button"
+              onClick={() => setMode('cat')}
+              className={`px-3 py-1 rounded-sm font-label text-label-sm whitespace-nowrap ${
+                mode === 'cat'
+                  ? 'bg-light-primary text-light-on-primary'
+                  : 'text-light-on-surface-variant'
+              }`}
+            >
+              Adaptive CAT
+            </button>
           </div>
         </div>
 
@@ -997,7 +1009,7 @@ export function QBankView({
                     : 'bg-light-surface-container-lowest border-light-outline-variant text-light-on-surface-variant'
                 }`}
               >
-                Images
+                Images ({allQuestions.filter((q) => Boolean(q.image)).length})
               </button>
             </div>
 
@@ -1027,6 +1039,17 @@ export function QBankView({
           </p>
         )}
       </header>
+
+      {/* ==================== ADAPTIVE CAT (IRT/RASCH) ==================== */}
+      {mode === 'cat' && (
+        <CatAdaptivePanel
+          questions={allQuestions}
+          onAnswerQuestion={(qId, tId, spec, sel, ok) =>
+            onAnswerQuestion(qId, tId, spec, sel, ok)
+          }
+          onExit={() => setMode('tutor')}
+        />
+      )}
 
       {/* ==================== EXAM SETUP ==================== */}
       {mode === 'exam' && examPhase === 'setup' && (
@@ -1472,6 +1495,12 @@ export function QBankView({
                       Recall {tutorQuestion.recallMeta.examMonth} · Repeated {tutorQuestion.recallMeta.repeatCount}×
                     </span>
                   )}
+                  <span
+                    className="px-2 py-0.5 rounded bg-light-surface-container-low border border-light-outline-variant font-mono text-[11px] text-light-primary"
+                    title="Australian clinical guideline source and review anchor"
+                  >
+                    {tutorQuestion.citation.name} · {tutorQuestion.citation.year || '2025/26'}
+                  </span>
                 </div>
                 <div className="flex items-center gap-2">
                   <button

@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import amcOsceYoungMaleImg from '../assets/images/amc_osce_young_male_1798642573030.jpg';
-import heroKoreanDoctorTealImg from '../assets/images/hero_korean_doctor_teal_1798642941443.jpg';
+import heroAussieMaleFemaleImg from '../assets/images/hero_aussie_male_female_teal_1798645261211.jpg';
 import studyHeroImg from '../assets/images/login_study_hero_1798540465939.jpg';
 import { OSCE_STATIONS } from '../data/osceStations';
 import {
@@ -571,7 +571,7 @@ export function SignInView({
                 className={`py-0.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                   page === item.id
                     ? 'border-light-primary text-light-primary font-semibold'
-                    : 'border-transparent text-light-primary/80 hover:text-light-primary'
+                    : 'border-transparent text-light-primary font-medium hover:border-light-primary/45'
                 }`}
               >
                 {item.label}
@@ -604,7 +604,7 @@ export function SignInView({
             className={`whitespace-nowrap shrink-0 pb-0.5 border-b-2 ${
               page === 'home'
                 ? 'border-light-primary text-light-primary font-semibold'
-                : 'border-transparent text-light-on-surface-variant'
+                : 'border-transparent text-light-primary font-medium'
             }`}
           >
             Overview
@@ -617,7 +617,7 @@ export function SignInView({
               className={`whitespace-nowrap shrink-0 pb-0.5 border-b-2 ${
                 page === item.id
                   ? 'border-light-primary text-light-primary font-semibold'
-                  : 'border-transparent text-light-on-surface-variant'
+                  : 'border-transparent text-light-primary font-medium'
               }`}
             >
               {item.label}
@@ -633,10 +633,10 @@ export function SignInView({
             <section className="pt-3 lg:pt-4 pb-5 lg:pb-6 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-stretch">
               <div className="relative lg:col-span-7 overflow-hidden rounded-2xl border border-light-outline-variant bg-[#1A424C] min-h-[380px] sm:min-h-[430px] lg:min-h-[450px] lg:h-[clamp(450px,calc(100svh-5.75rem),560px)] flex flex-col justify-end">
                 <img
-                  src={heroKoreanDoctorTealImg}
-                  alt="Female doctor in deep slate-teal scrubs and young Korean male colleague in lighter slate-teal scrubs reviewing clinical notes together beside a sunlit consulting room window"
+                  src={heroAussieMaleFemaleImg}
+                  alt="Young Australian male doctor in deep slate-teal scrubs and smiling blonde female colleague in lighter slate-teal scrubs reviewing clinical notes together beside a sunlit consulting room window"
                   referrerPolicy="no-referrer"
-                  className="absolute inset-0 w-full h-full object-cover object-[92%_12%] sm:object-[90%_12%] lg:object-[92%_10%]"
+                  className="absolute inset-0 w-full h-full object-cover object-[78%_12%] sm:object-[76%_12%] lg:object-[75%_10%]"
                 />
                 <div
                   aria-hidden="true"

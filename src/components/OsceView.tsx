@@ -7,6 +7,7 @@ import { checkAiHealth, postAiJson } from '../lib/aiClient';
 import { buildOsceExplainerChapters } from '../lib/videoVault';
 import type { AccountProgress, AmcSubject, CustomNote, OsceCategory, OsceMessage, RouteId } from '../types';
 import { NoteEditor } from './NoteEditor';
+import { OsceCircuitPanel } from './OsceCircuitPanel';
 import { VideoExplainerPlayer } from './VideoExplainerPlayer';
 
 interface OsceViewProps {
@@ -32,7 +33,7 @@ interface SpeechRecognitionInstance {
 }
 
 type SpeechRecognitionCtor = new () => SpeechRecognitionInstance;
-type OsceTab = 'practice' | 'course' | 'library';
+type OsceTab = 'practice' | 'circuit' | 'course' | 'library';
 
 const DEFAULT_PEER_CHECKS = [
   'Introduced themselves, confirmed patient identity & agenda clearly',
@@ -126,6 +127,8 @@ export function OsceView({
   const [aiUnavailableReason, setAiUnavailableReason] = useState<string | null>(null);
   const [voiceActive, setVoiceActive] = useState(false);
   const [voiceNote, setVoiceNote] = useState<string | null>(null);
+  const [patientVoiceOn, setPatientVoiceOn] = useState(true);
+  const [peerCopied, setPeerCopied] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -306,15 +309,33 @@ export function OsceView({
       }
 
       setAiUnavailableReason(null);
+      const replyText = result.data.reply!;
       setMessages((prev) => [
         ...prev,
         {
           id: `p-${Date.now()}`,
           role: 'patient',
           sender: station.patientName,
-          text: result.data.reply!,
+          text: replyText,
         },
       ]);
+      if (patientVoiceOn && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(replyText);
+          const voices = window.speechSynthesis.getVoices();
+          const auVoice =
+            voices.find((v) => v.lang.toLowerCase() === 'en-au') ??
+            voices.find((v) => v.lang.toLowerCase().startsWith('en-gb')) ??
+            voices.find((v) => v.lang.toLowerCase().startsWith('en')) ??
+            null;
+          if (auVoice) utter.voice = auVoice;
+          utter.lang = auVoice?.lang || 'en-AU';
+          window.speechSynthesis.speak(utter);
+        } catch {
+          // Speech synthesis optional
+        }
+      }
     } finally {
       setSending(false);
     }
@@ -350,10 +371,11 @@ export function OsceView({
             <span>Back to Dashboard</span>
           </button>
 
-          <div className="grid grid-cols-3 p-1 rounded border border-light-outline-variant bg-light-surface-container-low w-full sm:w-auto">
+          <div className="grid grid-cols-2 sm:grid-cols-4 p-1 rounded border border-light-outline-variant bg-light-surface-container-low w-full sm:w-auto">
             {(
               [
                 { id: 'practice', label: 'Practice' },
+                { id: 'circuit', label: 'Circuit (20)' },
                 { id: 'course', label: 'Course (6)' },
                 { id: 'library', label: `Library (${OSCE_STATIONS.length})` },
               ] as const
@@ -391,6 +413,13 @@ export function OsceView({
           </a>
         </div>
       </header>
+
+      {activeTab === 'circuit' && (
+        <OsceCircuitPanel
+          onRateStation={onRateStation}
+          onCompleteStation={onCompleteStation}
+        />
+      )}
 
       {activeTab === 'course' && (
         <section className="flex flex-col gap-gutter-md" aria-label="AMC 2 Video Skill Course">
@@ -955,6 +984,27 @@ export function OsceView({
                           );
                         })}
                       </ul>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const sheet = [
+                            `AMC Part 2 Peer Examiner Sheet — Station ${station.stationNumber}: ${station.title}`,
+                            `Patient: ${station.patientName}`,
+                            'Key Tasks:',
+                            ...station.tasks.map((t) => `- [ ] ${t}`),
+                            'Communication & Safety Checks:',
+                            ...DEFAULT_PEER_CHECKS.map((c) => `- [ ] ${c}`),
+                            'Global Rating (Pass ≥ 4/7): ___ / 7',
+                          ].join('\n');
+                          void navigator.clipboard?.writeText(sheet).then(() => {
+                            setPeerCopied(true);
+                            window.setTimeout(() => setPeerCopied(false), 2200);
+                          });
+                        }}
+                        className="mt-1 w-fit px-3 py-1.5 rounded border border-light-primary text-light-primary font-label text-label-sm hover:bg-light-secondary-container/40"
+                      >
+                        {peerCopied ? 'Checklist Copied ✓' : 'Copy Shared Peer Checklist'}
+                      </button>
                     </div>
                   )}
 
@@ -1080,21 +1130,45 @@ export function OsceView({
                     Voice + Text Consultation
                   </p>
                 </div>
-                <button
-                  type="button"
-                  aria-pressed={voiceActive}
-                  onClick={handleToggleVoice}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-label text-label-sm transition-colors duration-state-change whitespace-nowrap ${
-                    voiceActive
-                      ? 'bg-light-secondary text-light-on-secondary'
-                      : 'bg-light-secondary-container text-light-on-secondary-container hover:bg-light-secondary hover:text-light-on-secondary'
-                  }`}
-                >
-                  <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                    {voiceActive ? 'mic_off' : 'mic'}
-                  </span>
-                  <span>{voiceActive ? 'Listening...' : 'Voice Ready'}</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    aria-pressed={patientVoiceOn}
+                    onClick={() => {
+                      const next = !patientVoiceOn;
+                      setPatientVoiceOn(next);
+                      if (!next && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+                        try {
+                          window.speechSynthesis.cancel();
+                        } catch {
+                          // ignore
+                        }
+                      }
+                    }}
+                    className={`px-2.5 py-1.5 rounded-full border font-label text-label-sm whitespace-nowrap ${
+                      patientVoiceOn
+                        ? 'bg-light-secondary-container border-light-primary text-light-on-secondary-container'
+                        : 'border-light-outline-variant text-light-on-surface-variant'
+                    }`}
+                  >
+                    {patientVoiceOn ? 'Patient Voice On' : 'Patient Muted'}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={voiceActive}
+                    onClick={handleToggleVoice}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-label text-label-sm transition-colors duration-state-change whitespace-nowrap ${
+                      voiceActive
+                        ? 'bg-light-secondary text-light-on-secondary'
+                        : 'bg-light-secondary-container text-light-on-secondary-container hover:bg-light-secondary hover:text-light-on-secondary'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                      {voiceActive ? 'mic_off' : 'mic'}
+                    </span>
+                    <span>{voiceActive ? 'Listening...' : 'Voice Ready'}</span>
+                  </button>
+                </div>
               </header>
 
               {voiceNote && (

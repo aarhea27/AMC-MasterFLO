@@ -1588,7 +1588,7 @@ export function getExpandedBankQuestions(): McqQuestion[] {
         difficulty,
         highYield: i % 2 === 0,
         guideline: seed.guideline,
-        stem: `[Case #${caseNum}] ${profile} ${setting} ${seed.presentation}, ${modifier}. Observations: ${seed.vitals}. ${seed.investigationHint}`,
+        stem: `[Case #${caseNum}] ${profile} presenting to ${setting} ${seed.presentation}, ${modifier}. Observations: ${seed.vitals}. ${seed.investigationHint}`,
         leadIn: seed.leadIn,
         options,
         correctOption,

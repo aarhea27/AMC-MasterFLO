@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   drawSlideFrame,
   generateExplainerWebm,
@@ -27,6 +27,20 @@ interface VideoExplainerPlayerProps {
   }) => void;
 }
 
+const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5, 1.75, 2] as const;
+
+function pickAustralianVoice(): SpeechSynthesisVoice | null {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices();
+  if (!voices.length) return null;
+  return (
+    voices.find((v) => v.lang.toLowerCase() === 'en-au') ??
+    voices.find((v) => v.lang.toLowerCase().startsWith('en-gb')) ??
+    voices.find((v) => v.lang.toLowerCase().startsWith('en')) ??
+    null
+  );
+}
+
 export function VideoExplainerPlayer({
   videoId,
   title,
@@ -49,50 +63,94 @@ export function VideoExplainerPlayer({
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [showNoteBox, setShowNoteBox] = useState(false);
   const [noteBody, setNoteBody] = useState('');
+
   const tickRef = useRef(0);
+  const progressRef = useRef(0.25);
+  const chapterIdxRef = useRef(0);
+  const rateRef = useRef(1);
+  const voiceEnabledRef = useRef(true);
+  const playingRef = useRef(false);
+  const utterIdRef = useRef(0);
+
+  progressRef.current = progress;
+  chapterIdxRef.current = chapterIdx;
+  rateRef.current = rate;
+  voiceEnabledRef.current = voiceEnabled;
+  playingRef.current = playing;
 
   const activeChapter = chapters[chapterIdx] ?? chapters[0];
 
-  const speakChapter = useMemo(() => {
-    return (chap: VideoChapter) => {
+  const stopSpeech = useCallback(() => {
+    utterIdRef.current += 1;
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // ignore speech synthesis cancellation errors
+      }
+    }
+  }, []);
+
+  const speakChapter = useCallback(
+    (chap: VideoChapter, playbackRate: number, startFraction = 0) => {
       if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
       try {
         window.speechSynthesis.cancel();
-        if (!voiceEnabled) return;
-        const utter = new SpeechSynthesisUtterance(`${chap.title}. ${chap.narration}`);
-        utter.lang = 'en-AU';
-        utter.rate = rate;
+        if (!voiceEnabledRef.current) return;
+
+        const fullText = `${chap.title}. ${chap.narration}`;
+        const words = fullText.split(/\s+/);
+        const startIdx =
+          startFraction > 0.05 && startFraction < 0.92
+            ? Math.min(words.length - 1, Math.floor(words.length * startFraction))
+            : 0;
+        const textToSpeak = words.slice(startIdx).join(' ');
+        if (!textToSpeak) return;
+
+        const myUtterId = ++utterIdRef.current;
+        const utter = new SpeechSynthesisUtterance(textToSpeak);
+        const voice = pickAustralianVoice();
+        if (voice) utter.voice = voice;
+        utter.lang = voice?.lang || 'en-AU';
+        utter.rate = playbackRate;
+
         utter.onend = () => {
-          setChapterIdx((prev) => {
-            if (prev + 1 < chapters.length) {
-              setProgress(0);
-              return prev + 1;
+          // Ignore stale callbacks from cancelled utterances (e.g., speed change)
+          if (utterIdRef.current !== myUtterId || !playingRef.current) return;
+          const nextIdx = chapterIdxRef.current + 1;
+          if (nextIdx < chapters.length) {
+            setChapterIdx(nextIdx);
+            setProgress(0);
+            const nextChap = chapters[nextIdx];
+            if (nextChap) {
+              speakChapter(nextChap, rateRef.current, 0);
             }
+          } else {
             setPlaying(false);
             setProgress(1);
-            return prev;
-          });
+          }
         };
+
         window.speechSynthesis.speak(utter);
       } catch {
-        // Browser speech synthesis optional
+        // Browser speech synthesis is optional
       }
-    };
-  }, [chapters.length, rate, voiceEnabled]);
+    },
+    [chapters]
+  );
 
+  // Stop speech when unmounting or switching video
   useEffect(() => {
+    setChapterIdx(0);
+    setPlaying(false);
+    setProgress(0.25);
+    setStatusMsg(null);
     return () => {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        try {
-          window.speechSynthesis.cancel();
-        } catch {
-          // ignore
-        }
-      }
+      stopSpeech();
     };
-  }, []);
+  }, [stopSpeech, videoId]);
 
-  // Redraw canvas frame continuously when playing or whenever chapter/caption changes
+  // Draw current slide whenever state changes (no timer restart churn!)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !activeChapter) return;
@@ -110,50 +168,84 @@ export function VideoExplainerPlayer({
       captions,
       tickRef.current
     );
+  }, [activeChapter, captions, progress, subject, title]);
 
+  // Smooth playback progress ticker keyed cleanly without depending on `progress`
+  useEffect(() => {
     if (!playing) return;
+    const speechAvailable =
+      typeof window !== 'undefined' && 'speechSynthesis' in window && voiceEnabled;
+
     const id = window.setInterval(() => {
       tickRef.current += 1;
       setProgress((prev) => {
-        const next = prev + 0.012 * rate;
+        // ~12s per chapter at 1x speed (scales cleanly with selected rate)
+        const next = prev + 0.0085 * rateRef.current;
         if (next >= 1) {
-          if (!voiceEnabled) {
-            setChapterIdx((c) => {
-              if (c + 1 < chapters.length) return c + 1;
-              setPlaying(false);
-              return c;
-            });
-            return 0;
+          if (!speechAvailable) {
+            const nextIdx = chapterIdxRef.current + 1;
+            if (nextIdx < chapters.length) {
+              setChapterIdx(nextIdx);
+              return 0;
+            }
+            setPlaying(false);
+            return 1;
           }
-          return 1;
+          return 0.99;
         }
         return next;
       });
     }, 100);
+
     return () => window.clearInterval(id);
-  }, [activeChapter, captions, chapters.length, playing, progress, rate, subject, title, voiceEnabled]);
+  }, [chapters.length, playing, rate, voiceEnabled]);
 
   const handleTogglePlay = () => {
     if (playing) {
       setPlaying(false);
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        try {
-          window.speechSynthesis.cancel();
-        } catch {
-          // ignore
-        }
-      }
+      stopSpeech();
     } else {
+      const startFraction = progressRef.current >= 0.98 ? 0 : progressRef.current;
+      if (progressRef.current >= 0.98) {
+        setChapterIdx(0);
+        setProgress(0);
+      }
       setPlaying(true);
-      if (activeChapter) speakChapter(activeChapter);
+      const targetChap = progressRef.current >= 0.98 ? chapters[0] : activeChapter;
+      if (targetChap && voiceEnabledRef.current) {
+        speakChapter(targetChap, rateRef.current, progressRef.current >= 0.98 ? 0 : startFraction);
+      }
     }
   };
 
   const handleSelectChapter = (idx: number) => {
     setChapterIdx(idx);
-    setProgress(0.1);
-    if (playing && chapters[idx]) {
-      speakChapter(chapters[idx]);
+    setProgress(0.05);
+    if (playing && chapters[idx] && voiceEnabledRef.current) {
+      speakChapter(chapters[idx], rateRef.current, 0);
+    }
+  };
+
+  const handleSpeedChange = (nextRate: number) => {
+    setRate(nextRate);
+    rateRef.current = nextRate;
+    setStatusMsg(`Playback speed set to ${nextRate}×.`);
+    // Immediately restart in-flight SpeechSynthesisUtterance at the new speed from current position
+    if (playingRef.current && voiceEnabledRef.current && activeChapter) {
+      speakChapter(activeChapter, nextRate, progressRef.current);
+    }
+  };
+
+  const handleToggleVoice = () => {
+    const next = !voiceEnabled;
+    setVoiceEnabled(next);
+    voiceEnabledRef.current = next;
+    if (!next) {
+      stopSpeech();
+      setStatusMsg('Narration muted — visual slides continue playing.');
+    } else if (playingRef.current && activeChapter) {
+      speakChapter(activeChapter, rateRef.current, progressRef.current);
+      setStatusMsg('Australian narration resumed.');
     }
   };
 
@@ -204,35 +296,48 @@ export function VideoExplainerPlayer({
 
   return (
     <div className="bg-light-surface-container-low border border-light-outline-variant rounded-md overflow-hidden flex flex-col">
-      {/* Canvas Video Viewport */}
+      {/* Canvas Video Viewport — unobstructed so closed captions are always crisp and readable */}
       <div className="relative bg-[#0c1f21]">
         <canvas
           ref={canvasRef}
           width={960}
           height={540}
-          className="w-full h-auto block aspect-video"
-          aria-label={`AI Video Explanation: ${title}`}
-        />
-        <button
-          type="button"
           onClick={handleTogglePlay}
-          aria-label={playing ? 'Pause video explanation' : 'Play video explanation'}
-          className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm shadow hover:opacity-95"
-        >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-            {playing ? 'pause' : 'play_arrow'}
-          </span>
-          <span>{playing ? 'Pause' : 'Play Explainer'}</span>
-        </button>
+          className="w-full h-auto block aspect-video cursor-pointer"
+          aria-label={`Narrated Slide Explainer: ${title}. Click to ${playing ? 'pause' : 'play'}.`}
+        />
+        {!playing && (
+          <button
+            type="button"
+            onClick={handleTogglePlay}
+            aria-label="Play explainer"
+            className="absolute inset-0 m-auto w-16 h-16 rounded-full bg-light-primary/90 text-light-on-primary shadow-lg flex items-center justify-center hover:bg-light-primary transition-colors"
+          >
+            <span className="material-symbols-outlined text-[34px] ml-0.5" aria-hidden="true">
+              play_arrow
+            </span>
+          </button>
+        )}
       </div>
 
-      {/* Controls Bar */}
+      {/* Controls Bar — Play/Pause lives cleanly here instead of overlapping captions */}
       <div className="px-gutter-md py-gutter-sm border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-2 bg-light-surface-container-lowest">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            onClick={handleTogglePlay}
+            aria-label={playing ? 'Pause explainer' : 'Play explainer'}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm hover:opacity-95 whitespace-nowrap"
+          >
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+              {playing ? 'pause' : 'play_arrow'}
+            </span>
+            <span>{playing ? 'Pause' : 'Play'}</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setCaptions((c) => !c)}
-            className={`px-2.5 py-1 rounded border font-label text-label-sm ${
+            className={`px-2.5 py-1 rounded border font-label text-label-sm whitespace-nowrap ${
               captions
                 ? 'bg-light-secondary-container text-light-on-secondary-container border-light-primary'
                 : 'border-light-outline-variant text-light-on-surface-variant'
@@ -242,8 +347,8 @@ export function VideoExplainerPlayer({
           </button>
           <button
             type="button"
-            onClick={() => setVoiceEnabled((v) => !v)}
-            className={`px-2.5 py-1 rounded border font-label text-label-sm ${
+            onClick={handleToggleVoice}
+            className={`px-2.5 py-1 rounded border font-label text-label-sm whitespace-nowrap ${
               voiceEnabled
                 ? 'bg-light-secondary-container text-light-on-secondary-container border-light-primary'
                 : 'border-light-outline-variant text-light-on-surface-variant'
@@ -251,25 +356,29 @@ export function VideoExplainerPlayer({
           >
             {voiceEnabled ? 'Voice AU On' : 'Muted'}
           </button>
-          <select
-            aria-label="Playback speed"
-            value={rate}
-            onChange={(e) => setRate(Number(e.target.value))}
-            className="px-2 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm text-light-on-surface"
-          >
-            <option value={0.85}>0.85×</option>
-            <option value={1}>1×</option>
-            <option value={1.25}>1.25×</option>
-            <option value={1.5}>1.5×</option>
-          </select>
+          <label className="inline-flex items-center gap-1.5 font-label text-label-sm text-light-on-surface-variant">
+            <span className="sr-only">Playback speed</span>
+            <select
+              aria-label="Playback speed"
+              value={rate}
+              onChange={(e) => handleSpeedChange(Number(e.target.value))}
+              className="px-2 py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm text-light-on-surface"
+            >
+              {SPEED_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}×
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 pr-1">
           {onSaveCustomNote && (
             <button
               type="button"
               onClick={() => setShowNoteBox((o) => !o)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant font-label text-label-sm text-light-on-surface hover:bg-light-surface-container-low"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant font-label text-label-sm text-light-on-surface hover:bg-light-surface-container-low whitespace-nowrap"
             >
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                 edit_note
@@ -281,12 +390,12 @@ export function VideoExplainerPlayer({
             type="button"
             disabled={exporting}
             onClick={() => void handleDownloadAndSave()}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm disabled:opacity-60 whitespace-nowrap"
           >
             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
               download
             </span>
-            <span>{exporting ? `Rendering ${exportPct}%` : 'Download Video'}</span>
+            <span>{exporting ? `Rendering ${exportPct}%` : 'Download WebM'}</span>
           </button>
         </div>
       </div>
@@ -316,7 +425,7 @@ export function VideoExplainerPlayer({
             value={noteBody}
             onChange={(e) => setNoteBody(e.target.value)}
             rows={2}
-            placeholder="Write a personal clinical pearl from this video explanation..."
+            placeholder="Write a personal clinical pearl from this narrated explainer..."
             className="w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-low font-body text-body-sm text-light-on-surface"
           />
           <div className="flex justify-end gap-2">
