@@ -281,7 +281,7 @@ export function SignInView({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [resendCooldown, setResendCooldown] = useState(0);
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [openFaq, setOpenFaq] = useState<number | null>(null);
   const emailInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -295,7 +295,7 @@ export function SignInView({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const openAuth = (nextMode: 'login' | 'signup' = 'login') => {
+  const openAuth = (nextMode: AuthMode = 'login') => {
     setMode(nextMode);
     setError(null);
     setNotice(null);
@@ -327,7 +327,7 @@ export function SignInView({
       if (mode === 'reset') {
         await sendResetPasswordEmail(trimmedEmail);
         setNotice(
-          `Password reset link sent to ${trimmedEmail}. Check your inbox (and spam folder).`
+          `If an email/password account exists for ${trimmedEmail}, a reset link was requested from noreply@gen-lang-client-0873954223.firebaseapp.com. Check Spam/Junk/Promotions (note: Google Sign-In accounts don't have a password — use Continue with Google instead).`
         );
         return;
       }
@@ -338,7 +338,11 @@ export function SignInView({
       }
 
       if (mode === 'signup') {
-        const result = await signUpWithEmail(trimmedEmail, password, fullName);
+        if (!fullName.trim()) {
+          setError('Please enter your full name.');
+          return;
+        }
+        const result = await signUpWithEmail(trimmedEmail, password, fullName.trim());
         if (!result.verificationSent && result.verificationError) {
           onVerificationMailError?.(result.verificationError);
         } else {
@@ -415,7 +419,7 @@ export function SignInView({
       onClick={onToggleTheme}
       aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
       title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-      className="inline-flex items-center justify-center gap-2 px-3 py-2 min-h-10 rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm hover:border-light-primary hover:text-light-primary transition-colors whitespace-nowrap shrink-0"
+      className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 h-9 rounded-lg border border-light-outline-variant/85 bg-transparent text-light-on-surface font-label text-[0.76rem] hover:border-light-primary hover:text-light-primary transition-colors whitespace-nowrap shrink-0"
     >
       {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
       <span className="hidden sm:inline">{theme === 'dark' ? 'Light' : 'Dark'}</span>
@@ -547,13 +551,13 @@ export function SignInView({
 
   return (
     <div className="min-h-screen w-full flex flex-col bg-light-background text-light-on-surface font-body">
-      {/* Clean Sticky Header — app-native segmented nav on phone, 3-zone editorial bar on desktop */}
-      <header className="sticky top-0 z-30 w-full border-b border-light-outline-variant bg-light-background/95 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-gutter-xl py-2.5 flex items-center justify-between gap-4">
+      {/* Clean Editorial Header — crisp centered links with text-hugging underlines */}
+      <header className="sticky top-0 z-30 w-full border-b border-light-outline-variant/90 bg-light-background/95 backdrop-blur-sm">
+        <div className="max-w-7xl mx-auto px-4 sm:px-gutter-xl h-14 flex items-center justify-between gap-6">
           <button
             type="button"
             onClick={() => navigatePage('home')}
-            className="inline-flex items-center gap-2 font-display text-[1.05rem] sm:text-[1.22rem] font-semibold tracking-tight text-light-primary whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2.5 font-display text-[1.06rem] sm:text-[1.22rem] font-semibold tracking-tight text-light-primary whitespace-nowrap shrink-0"
           >
             <BrandCrest className="w-6 h-6" />
             AMC MasterFLO
@@ -561,25 +565,32 @@ export function SignInView({
 
           <nav
             aria-label="Explore AMC MasterFLO"
-            className="hidden md:flex items-center gap-7 font-body text-[0.92rem] font-medium"
+            className="hidden md:flex items-center gap-8 font-body text-[0.9rem]"
           >
-            {navItems.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => navigatePage(item.id)}
-                className={`py-0.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
-                  page === item.id
-                    ? 'border-light-primary text-light-primary font-semibold'
-                    : 'border-transparent text-light-primary font-medium hover:border-light-primary/45'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
+            {navItems.map((item) => {
+              const active = page === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => navigatePage(item.id)}
+                  className={`group relative py-1 inline-flex items-center transition-colors whitespace-nowrap shrink-0 text-light-primary ${
+                    active ? 'font-semibold' : 'font-medium'
+                  }`}
+                >
+                  <span>{item.label}</span>
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute -bottom-0.5 left-0 right-0 h-[1.5px] bg-light-primary transition-transform duration-200 origin-left ${
+                      active ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'
+                    }`}
+                  />
+                </button>
+              );
+            })}
           </nav>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             {themeToggle}
             <button
               type="button"
@@ -590,44 +601,49 @@ export function SignInView({
                   document.getElementById('auth-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 }
               }}
-              className={`${page === 'home' ? 'md:hidden' : ''} min-h-8 sm:min-h-9 px-3 sm:px-4 py-1 sm:py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-[0.75rem] sm:text-label-sm hover:bg-light-primary-container transition-colors whitespace-nowrap shrink-0`}
+              className={`${page === 'home' ? 'md:hidden' : ''} h-9 px-3.5 rounded-lg bg-light-primary text-light-on-primary font-label text-[0.76rem] font-semibold hover:bg-light-primary-container transition-colors whitespace-nowrap shrink-0`}
             >
               Sign In
             </button>
           </div>
         </div>
 
-        {/* Dedicated full-width 4-tab mobile segmented navigation bar */}
+        {/* Dedicated mobile hairline-ruled navigation bar */}
         <nav
           aria-label="Mobile sections"
-          className="md:hidden max-w-7xl mx-auto px-4 pb-2.5"
+          className="md:hidden max-w-7xl mx-auto px-4 border-t border-light-outline-variant/60"
         >
-          <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-light-surface-container-low border border-light-outline-variant/80">
+          <div className="grid grid-cols-4">
             <button
               type="button"
               onClick={() => navigatePage('home')}
-              className={`py-1.5 rounded-lg font-label text-[0.72rem] transition-colors whitespace-nowrap ${
-                page === 'home'
-                  ? 'bg-light-surface-container-lowest text-light-primary font-semibold shadow-xs'
-                  : 'text-light-primary/80 font-medium'
+              className={`relative py-2.5 font-label text-[0.72rem] transition-colors whitespace-nowrap text-light-primary ${
+                page === 'home' ? 'font-semibold' : 'font-medium'
               }`}
             >
               Home
+              {page === 'home' && (
+                <span aria-hidden="true" className="absolute bottom-0 left-2 right-2 h-[2px] bg-light-primary" />
+              )}
             </button>
-            {navItems.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => navigatePage(item.id)}
-                className={`py-1.5 rounded-lg font-label text-[0.72rem] transition-colors whitespace-nowrap ${
-                  page === item.id
-                    ? 'bg-light-surface-container-lowest text-light-primary font-semibold shadow-xs'
-                    : 'text-light-primary/80 font-medium'
-                }`}
-              >
-                {item.id === 'osce' ? 'OSCE' : item.label}
-              </button>
-            ))}
+            {navItems.map((item) => {
+              const active = page === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => navigatePage(item.id)}
+                  className={`relative py-2.5 font-label text-[0.72rem] transition-colors whitespace-nowrap text-light-primary ${
+                    active ? 'font-semibold' : 'font-medium'
+                  }`}
+                >
+                  {item.id === 'osce' ? 'OSCE' : item.label}
+                  {active && (
+                    <span aria-hidden="true" className="absolute bottom-0 left-2 right-2 h-[2px] bg-light-primary" />
+                  )}
+                </button>
+              );
+            })}
           </div>
         </nav>
       </header>
@@ -697,12 +713,12 @@ export function SignInView({
                           ? 'New Candidate'
                           : 'Account Recovery'}
                     </p>
-                    <h2 className="font-display text-[1.3rem] sm:text-[1.55rem] leading-tight font-medium text-light-primary text-balance">
+                    <h2 className="font-display text-[1.35rem] sm:text-[1.6rem] leading-tight font-medium text-light-primary text-balance">
                       {mode === 'login'
                         ? 'Welcome Back'
                         : mode === 'signup'
-                          ? 'Create your study desk'
-                          : 'Reset your password'}
+                          ? 'Open Your Desk'
+                          : 'Reset Password'}
                     </h2>
                     <p className="font-body text-[0.82rem] leading-snug text-light-on-surface-variant text-pretty">
                       {mode === 'login'
@@ -728,7 +744,7 @@ export function SignInView({
                         className={`min-h-9 py-1.5 rounded-lg font-label text-label-sm transition-colors whitespace-nowrap ${
                           mode === 'login'
                             ? 'bg-light-surface-container-lowest text-light-primary border border-light-primary/35 font-semibold'
-                            : 'text-light-primary/85 font-medium hover:text-light-primary hover:bg-light-surface-container-lowest/60'
+                            : 'text-light-primary font-medium hover:bg-light-surface-container-lowest/60'
                         }`}
                       >
                         Sign In
@@ -754,13 +770,14 @@ export function SignInView({
                     {mode === 'signup' && (
                       <label className="flex flex-col gap-1">
                         <span className="font-label text-label-sm text-light-on-surface">
-                          Full name (optional)
+                          Full Name
                         </span>
                         <input
                           type="text"
+                          required
                           value={fullName}
                           onChange={(e) => setFullName(e.target.value)}
-                          placeholder="Dr. A. Patel"
+                          placeholder="Enter your full name"
                           autoComplete="name"
                           className="w-full min-h-10 rounded-xl border border-light-outline-variant bg-light-background px-3.5 py-2 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant/70 focus:border-light-primary focus:outline-none"
                         />
@@ -769,14 +786,14 @@ export function SignInView({
 
                     <label className="flex flex-col gap-1">
                       <span className="font-label text-label-sm text-light-on-surface">
-                        Email address
+                        Email Address
                       </span>
                       <input
                         ref={emailInputRef}
                         type="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        placeholder="you@example.com"
+                        placeholder="Enter your email address"
                         inputMode="email"
                         autoComplete="email"
                         className="w-full min-h-10 rounded-xl border border-light-outline-variant bg-light-background px-3.5 py-2 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant/70 focus:border-light-primary focus:outline-none"
@@ -795,7 +812,7 @@ export function SignInView({
                               onClick={() => switchMode('reset')}
                               className="font-label text-[0.72rem] text-light-primary hover:underline whitespace-nowrap"
                             >
-                              Forgot password?
+                              Forgot Password?
                             </button>
                           )}
                         </div>
@@ -832,7 +849,7 @@ export function SignInView({
                     )}
 
                     {notice && (
-                      <p className="font-body text-[0.76rem] text-on-success-container bg-success-container rounded-xl px-3 py-2">
+                      <p className="font-body text-[0.76rem] text-on-success-container bg-success-container rounded-xl px-3 py-2 leading-snug">
                         {notice}
                       </p>
                     )}
@@ -840,7 +857,7 @@ export function SignInView({
                     <button
                       type="submit"
                       disabled={busy}
-                      className="mt-0.5 w-full min-h-10 inline-flex items-center justify-center px-gutter-lg py-2.5 rounded-xl bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors disabled:opacity-60"
+                      className="group mt-0.5 w-full min-h-10 inline-flex items-center justify-center gap-2 px-gutter-lg py-2.5 rounded-xl bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container transition-colors disabled:opacity-60"
                     >
                       <span>
                         {busy
@@ -849,7 +866,13 @@ export function SignInView({
                             ? 'Sign In'
                             : mode === 'signup'
                               ? 'Create Account'
-                              : 'Send Password Reset Link'}
+                              : 'Send Reset Link'}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="text-sm leading-none transition-transform duration-150 group-hover:translate-x-0.5"
+                      >
+                        →
                       </span>
                     </button>
 
@@ -1137,7 +1160,7 @@ export function SignInView({
             <section className="border-t border-light-outline-variant py-6 sm:py-8 lg:py-9">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 lg:gap-10 items-start">
                 <div className="lg:col-span-4 flex flex-col gap-2.5">
-                  <p className="font-label text-label-md text-light-secondary">Common questions</p>
+                  <p className="font-label text-label-md text-light-secondary">Common Questions</p>
                   <h2 className="font-display text-[clamp(1.28rem,2.6vw,2.15rem)] leading-tight font-medium text-light-primary text-balance">
                     Frequently Asked Questions
                   </h2>
@@ -1198,41 +1221,41 @@ export function SignInView({
 
       </main>
 
-      <footer className="w-full border-t border-light-outline-variant bg-light-surface-container-low/60">
+      <footer className="w-full border-t border-light-outline-variant bg-light-background">
         <div className="max-w-7xl mx-auto px-gutter-lg sm:px-gutter-xl py-8 lg:py-10 flex flex-col gap-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <p className="font-display text-lg text-light-primary font-medium whitespace-nowrap">
+            <p className="font-display text-lg text-light-primary font-semibold whitespace-nowrap">
               AMC MasterFLO
             </p>
             <nav
               aria-label="Footer navigation"
-              className="flex flex-wrap items-center gap-x-6 gap-y-2 font-body text-sm sm:text-[0.95rem] font-medium"
+              className="flex flex-wrap items-center gap-x-6 gap-y-2 font-body text-sm sm:text-[0.95rem] font-medium text-light-primary"
             >
               <button
                 type="button"
                 onClick={() => navigatePage('curriculum')}
-                className="min-h-10 text-light-on-surface-variant hover:text-light-primary transition-colors whitespace-nowrap shrink-0"
+                className="min-h-10 text-light-primary hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
               >
                 Curriculum
               </button>
               <button
                 type="button"
                 onClick={() => navigatePage('osce')}
-                className="min-h-10 text-light-on-surface-variant hover:text-light-primary transition-colors whitespace-nowrap shrink-0"
+                className="min-h-10 text-light-primary hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
               >
                 OSCE Rooms
               </button>
               <button
                 type="button"
                 onClick={() => navigatePage('handbooks')}
-                className="min-h-10 text-light-on-surface-variant hover:text-light-primary transition-colors whitespace-nowrap shrink-0"
+                className="min-h-10 text-light-primary hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
               >
                 Handbooks
               </button>
               <button
                 type="button"
                 onClick={() => openAuth('login')}
-                className="min-h-10 text-light-on-surface-variant hover:text-light-primary transition-colors whitespace-nowrap shrink-0"
+                className="min-h-10 text-light-primary hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
               >
                 Sign In
               </button>
@@ -1245,7 +1268,7 @@ export function SignInView({
               </button>
             </nav>
           </div>
-          <p className="border-t border-light-outline-variant/80 pt-5 font-body text-sm sm:text-[0.95rem] leading-relaxed text-light-on-surface-variant text-pretty">
+          <p className="border-t border-light-outline-variant/80 pt-5 font-body text-sm sm:text-[0.95rem] leading-relaxed text-light-primary text-pretty">
             Independent exam-preparation resource. Not affiliated with or endorsed by the Australian
             Medical Council. For study purposes only — not medical advice. Always follow current
             Australian guidelines and your supervising clinicians.
