@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
-import amcOsceYoungMaleImg from '../assets/images/amc_osce_young_male_1798642573030.jpg';
-import heroAussieMaleFemaleImg from '../assets/images/hero_aussie_male_female_teal_1798645261211.jpg';
+import amcOsceYoungMaleImg from '../assets/images/amc_osce_real_male_gp_1798648401859.jpg';
+import heroAussieMaleFemaleImg from '../assets/images/hero_docs_balanced_height_1798648355333.jpg';
 import studyHeroImg from '../assets/images/login_study_hero_1798540465939.jpg';
 import { OSCE_STATIONS } from '../data/osceStations';
 import {
