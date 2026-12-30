@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import amcOsceYoungMaleImg from '../assets/images/amc_osce_young_male_1798642573030.jpg';
-import heroDoctorsPairTealImg from '../assets/images/hero_doctors_pair_teal_1798642572690.jpg';
+import heroKoreanDoctorTealImg from '../assets/images/hero_korean_doctor_teal_1798642941443.jpg';
 import studyHeroImg from '../assets/images/login_study_hero_1798540465939.jpg';
 import { OSCE_STATIONS } from '../data/osceStations';
 import {
@@ -633,8 +633,8 @@ export function SignInView({
             <section className="pt-3 lg:pt-4 pb-5 lg:pb-6 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-stretch">
               <div className="relative lg:col-span-7 overflow-hidden rounded-2xl border border-light-outline-variant bg-[#1A424C] min-h-[380px] sm:min-h-[430px] lg:min-h-[450px] lg:h-[clamp(450px,calc(100svh-5.75rem),560px)] flex flex-col justify-end">
                 <img
-                  src={heroDoctorsPairTealImg}
-                  alt="Female doctor in deep slate-teal scrubs and young male colleague in lighter slate-teal scrubs reviewing clinical notes together beside a sunlit consulting room window"
+                  src={heroKoreanDoctorTealImg}
+                  alt="Female doctor in deep slate-teal scrubs and young Korean male colleague in lighter slate-teal scrubs reviewing clinical notes together beside a sunlit consulting room window"
                   referrerPolicy="no-referrer"
                   className="absolute inset-0 w-full h-full object-cover object-[92%_12%] sm:object-[90%_12%] lg:object-[92%_10%]"
                 />
