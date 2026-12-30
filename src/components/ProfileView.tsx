@@ -193,7 +193,7 @@ export function ProfileView({
       offlinePacks: nextList,
       lastOfflineSyncAt: new Date().toISOString(),
     });
-    setOfflineStatus(`Offline packs updated (${nextList.length} selected for local study cache).`);
+    setOfflineStatus(`Offline preferences updated (${nextList.length} pack${nextList.length === 1 ? '' : 's'} prioritized in browser cache; no external PDF download).`);
   };
 
   return (
@@ -370,7 +370,7 @@ export function ProfileView({
               Install App &amp; Offline Study Packs
             </h2>
             <p className="font-body text-body-sm text-light-on-surface-variant">
-              Cached via service worker for reliable study on commutes or poor hospital Wi-Fi.
+              Prioritizes in-app reference data via your browser&apos;s service-worker cache for unreliable hospital Wi-Fi (no external PDFs are downloaded).
             </p>
           </div>
           {isInstallable ? (
@@ -553,7 +553,7 @@ export function ProfileView({
               onClick={() => setWipeArmed(true)}
               className="px-gutter-md py-2 rounded border border-light-error/50 text-light-error font-label text-label-sm"
             >
-              Delete Local Keys &amp; Study Cache
+              Delete All Study Data &amp; Keys
             </button>
           ) : (
             <div className="flex items-center gap-2">
@@ -564,11 +564,11 @@ export function ProfileView({
                   setWipeArmed(false);
                   setGeneratedPhrase(null);
                   setPhraseInput('');
-                  setVaultStatus('Local encryption vault, keys, and cached study data cleared.');
+                  setVaultStatus('All local and synced cloud study data, notes, and keys cleared.');
                 }}
                 className="px-gutter-md py-2 rounded bg-light-error text-light-on-primary font-label text-label-sm"
               >
-                Confirm Clear Local Data
+                Confirm Erase All Data
               </button>
               <button
                 type="button"

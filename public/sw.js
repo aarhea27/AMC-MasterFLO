@@ -1,5 +1,6 @@
-const CACHE_NAME = 'amc-masterflo-offline-v2';
+const CACHE_NAME = 'amc-masterflo-offline-v4';
 const STATIC_ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg'];
+const MAX_CACHE_ENTRIES = 80;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -22,41 +23,51 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+function trimCache(cache) {
+  cache.keys().then((keys) => {
+    if (keys.length > MAX_CACHE_ENTRIES) {
+      const toDelete = keys.slice(0, keys.length - MAX_CACHE_ENTRIES);
+      toDelete.forEach((req) => cache.delete(req).catch(() => {}));
+    }
+  }).catch(() => {});
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.pathname.startsWith('/api/')) return;
   if (url.origin !== self.location.origin) return;
-
-  // Network-first for HTML navigations so Netlify deploys show up immediately
-  if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res && res.status === 200 && res.type === 'basic') {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
-          }
-          return res;
-        })
-        .catch(() => caches.match(req).then((cached) => cached || caches.match('/index.html')))
-    );
+  if (url.pathname.startsWith('/api/')) return;
+  if (
+    url.pathname.startsWith('/src/') ||
+    url.pathname.startsWith('/@') ||
+    url.pathname.startsWith('/node_modules/')
+  ) {
     return;
   }
 
+  // Network-first for HTML, CSS, JS, and static assets so theme/font updates appear immediately
   event.respondWith(
-    caches.match(req).then((cached) => {
-      const fetchPromise = fetch(req)
-        .then((res) => {
-          if (res && res.status === 200 && res.type === 'basic') {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
-          }
-          return res;
+    fetch(req)
+      .then((res) => {
+        if (res && res.status === 200 && res.type === 'basic') {
+          const copy = res.clone();
+          caches
+            .open(CACHE_NAME)
+            .then((cache) => {
+              cache.put(req, copy).catch(() => {});
+              trimCache(cache);
+            })
+            .catch(() => {});
+        }
+        return res;
+      })
+      .catch(() =>
+        caches.match(req).then((cached) => {
+          if (cached) return cached;
+          if (req.mode === 'navigate') return caches.match('/index.html');
+          return undefined;
         })
-        .catch(() => cached);
-      return cached || fetchPromise;
-    })
+      )
   );
 });

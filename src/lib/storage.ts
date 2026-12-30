@@ -90,6 +90,9 @@ export function createEmptyAccount(): AccountProgress {
     },
     encryptedNotesVault: null,
     hasE2EKey: false,
+    mistakeNotes: [],
+    customNotes: [],
+    timetable: null,
   };
 }
 
@@ -218,6 +221,9 @@ function normalizeAccount(raw: Partial<AccountProgress> | undefined): AccountPro
     },
     encryptedNotesVault: raw.encryptedNotesVault ?? null,
     hasE2EKey: Boolean(raw.hasE2EKey),
+    mistakeNotes: Array.isArray(raw.mistakeNotes) ? raw.mistakeNotes : [],
+    customNotes: Array.isArray(raw.customNotes) ? raw.customNotes : [],
+    timetable: raw.timetable && typeof raw.timetable === 'object' ? raw.timetable : null,
   };
 }
 
@@ -270,30 +276,11 @@ export function loadStorageState(): AppStorageState {
  */
 export function getLegacyLocalProgress(state: AppStorageState, targetEmail?: string): AccountProgress {
   const entries = Object.entries(state.accounts ?? {});
-  if (entries.length === 0) return createEmptyAccount();
+  if (entries.length === 0 || !targetEmail?.trim()) return createEmptyAccount();
 
-  const normalizedEmail = targetEmail?.trim().toLowerCase();
-  if (normalizedEmail) {
-    const exact = entries.find(([k]) => k.toLowerCase() === normalizedEmail);
-    if (exact) return normalizeAccount(exact[1]);
-  }
-
-  // Otherwise pick the local account with the most activity to carry over
-  let best = createEmptyAccount();
-  let bestScore = -1;
-  for (const [, acct] of entries) {
-    const norm = normalizeAccount(acct);
-    const score =
-      Object.keys(norm.answeredMap).length * 10 +
-      norm.completedStationIds.length * 25 +
-      norm.generatedQuestions.length * 5 +
-      norm.xp;
-    if (score > bestScore) {
-      bestScore = score;
-      best = norm;
-    }
-  }
-  return best;
+  const normalizedEmail = targetEmail.trim().toLowerCase();
+  const exact = entries.find(([k]) => k.toLowerCase() === normalizedEmail);
+  return exact ? normalizeAccount(exact[1]) : createEmptyAccount();
 }
 
 export function saveStorageState(state: AppStorageState): void {
@@ -368,14 +355,8 @@ export function addXp(acct: AccountProgress, amount: number): AccountProgress {
 
 export function toggleTodayGoalState(acct: AccountProgress): AccountProgress {
   const todayKey = getLocalDateKey();
-  const reconciled = reconcileStreakWithNotice(acct, todayKey).account;
-
-  if (reconciled.todayXp < 50) {
-    return addXp(reconciled, 50 - reconciled.todayXp);
-  }
-
-  // Never erase XP already earned from MCQs, flashcards, or OSCE stations today
-  return reconciled;
+  // Daily goal advances strictly through real study activity (MCQs, flashcards, OSCEs) — no unearned XP minting.
+  return reconcileStreakWithNotice(acct, todayKey).account;
 }
 
 export function recordMcqAnswer(
@@ -428,7 +409,7 @@ export function recordMcqAnswer(
     bookCompleted: nextBookCompleted,
   };
 
-  return addXp(withRecord, 10);
+  return alreadyAnswered ? withRecord : addXp(withRecord, 10);
 }
 
 export function scheduleSrsItem(

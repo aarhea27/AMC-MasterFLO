@@ -57,8 +57,8 @@
   --spacing-page-margin: 24px;
 
   /* Font Families */
-  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-headline: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Fraunces", Georgia, serif;
+  --font-headline: "Fraunces", Georgia, serif;
   --font-title: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-body: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-label: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
@@ -146,82 +146,83 @@
 
 :root {
   color-scheme: light;
-  --tok-success: #136F4A;
+  --tok-success: #1E634D;
   --tok-on-success: #FFFFFF;
-  --tok-success-container: #D4F3E4;
-  --tok-on-success-container: #083A25;
+  --tok-success-container: #D3E7E0;
+  --tok-on-success-container: #133B2F;
 
-  --tok-streak: #B45309;
+  --tok-streak: #7E510F;
   --tok-on-streak: #FFFFFF;
-  --tok-streak-container: #FEF3C7;
-  --tok-on-streak-container: #78350F;
+  --tok-streak-container: #EFE2C9;
+  --tok-on-streak-container: #4C2F07;
 
-  --tok-primary: #182A24;
-  --tok-on-primary: #FFFFFF;
-  --tok-primary-container: #263F36;
-  --tok-on-primary-container: #DCECE5;
+  --tok-primary: #2E6471;
+  --tok-on-primary: #F7F4EE;
+  --tok-primary-container: #24505B;
+  --tok-on-primary-container: #F7F4EE;
 
-  --tok-secondary: #0F6A5F;
+  --tok-secondary: #2D606D;
   --tok-on-secondary: #FFFFFF;
-  --tok-secondary-container: #E2F1EE;
-  --tok-on-secondary-container: #0C332E;
+  --tok-secondary-container: #DCE8EB;
+  --tok-on-secondary-container: #16363F;
 
-  --tok-error: #BA1A1A;
+  --tok-error: #A62626;
   --tok-on-error: #FFFFFF;
-  --tok-error-container: #FFDAD6;
-  --tok-on-error-container: #93000A;
+  --tok-error-container: #F3D6D6;
+  --tok-on-error-container: #6E1414;
 
-  --tok-background: #F3F3F0;
-  --tok-on-background: #1C1D1A;
-  --tok-surface: #F3F3F0;
-  --tok-surface-lowest: #FFFFFF;
-  --tok-surface-low: #F8F8F6;
-  --tok-surface-mid: #EAEAE5;
-  --tok-surface-high: #E0E0D9;
-  --tok-on-surface: #1C1D1A;
-  --tok-on-surface-variant: #52544D;
-  --tok-outline: #7A7A72;
-  --tok-outline-variant: #D9D9D1;
+  /* Warm oatmeal-linen backdrop derived from middle book (#AEA493 -> #DDD8CE for WCAG 2.2 AA contrast) */
+  --tok-background: #DDD8CE;
+  --tok-on-background: #16262A;
+  --tok-surface: #DDD8CE;
+  --tok-surface-lowest: #FFFEFB;
+  --tok-surface-low: #E7E2D8;
+  --tok-surface-mid: #D8D2C6;
+  --tok-surface-high: #CFC8BC;
+  --tok-on-surface: #16262A;
+  --tok-on-surface-variant: #435358;
+  --tok-outline: #5C6D72;
+  --tok-outline-variant: #C9C1B4;
 }
 
 .dark {
   color-scheme: dark;
-  --tok-success: #4CC08E;
-  --tok-on-success: #062819;
-  --tok-success-container: #123D2B;
-  --tok-on-success-container: #C5F0DA;
+  --tok-success: #6EC4A7;
+  --tok-on-success: #0C261E;
+  --tok-success-container: #183F33;
+  --tok-on-success-container: #CBEFE3;
 
-  --tok-streak: #F59E0B;
-  --tok-on-streak: #241502;
-  --tok-streak-container: #452B08;
-  --tok-on-streak-container: #FDE68A;
+  --tok-streak: #EAB866;
+  --tok-on-streak: #261804;
+  --tok-streak-container: #3D2B10;
+  --tok-on-streak-container: #F7E1B8;
 
-  --tok-primary: #D4E6DF;
-  --tok-on-primary: #10201A;
-  --tok-primary-container: #B4D3C7;
-  --tok-on-primary-container: #10201A;
+  --tok-primary: #8CC5D2;
+  --tok-on-primary: #0D2025;
+  --tok-primary-container: #2E6471;
+  --tok-on-primary-container: #E6F2F5;
 
-  --tok-secondary: #5CC4B5;
-  --tok-on-secondary: #072622;
-  --tok-secondary-container: #143A35;
-  --tok-on-secondary-container: #C2EAE4;
+  --tok-secondary: #6EB2C2;
+  --tok-on-secondary: #0D2025;
+  --tok-secondary-container: #1B3D46;
+  --tok-on-secondary-container: #CBE5EB;
 
-  --tok-error: #FFB4AB;
-  --tok-on-error: #561E19;
-  --tok-error-container: #5C1A16;
-  --tok-on-error-container: #FFDAD6;
+  --tok-error: #F2A2A2;
+  --tok-on-error: #4A1414;
+  --tok-error-container: #5A1E1E;
+  --tok-on-error-container: #FADEDE;
 
-  --tok-background: #111513;
-  --tok-on-background: #ECEFE9;
-  --tok-surface: #111513;
-  --tok-surface-lowest: #171D1A;
-  --tok-surface-low: #1D2521;
-  --tok-surface-mid: #252E2A;
-  --tok-surface-high: #2E3833;
-  --tok-on-surface: #ECEFE9;
-  --tok-on-surface-variant: #B1B8B1;
-  --tok-outline: #7E8780;
-  --tok-outline-variant: #303934;
+  --tok-background: #0E1E22;
+  --tok-on-background: #F2EFE9;
+  --tok-surface: #0E1E22;
+  --tok-surface-lowest: #13262B;
+  --tok-surface-low: #183036;
+  --tok-surface-mid: #1F3B42;
+  --tok-surface-high: #274750;
+  --tok-on-surface: #F2EFE9;
+  --tok-on-surface-variant: #BAC6C9;
+  --tok-outline: #5D7D86;
+  --tok-outline-variant: #26434B;
 }
 
 /* Dynamic accessibility text sizing without truncating question stems */
@@ -283,4 +284,12 @@ html[data-reduced-motion="true"] *::after {
     background: #FFFFFF !important;
     color: #000000 !important;
   }
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

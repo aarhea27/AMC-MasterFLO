@@ -10,16 +10,20 @@ interface AppShellProps {
   xp: number;
   streak: number;
   email: string;
+  theme: 'light' | 'dark';
+  onToggleTheme: () => void;
   children: ReactNode;
 }
 
 const NAV_ITEMS: Array<{ id: RouteId; label: string; mobileLabel: string; icon: string }> = [
-  { id: 'home', label: 'Home', mobileLabel: 'Home', icon: 'home' },
-  { id: 'practice', label: 'Practice & Mocks', mobileLabel: 'Practice', icon: 'grid_view' },
+  { id: 'home', label: 'Dashboard', mobileLabel: 'Home', icon: 'home' },
+  { id: 'books', label: 'Core Handbooks', mobileLabel: 'Books', icon: 'library_books' },
+  { id: 'practice', label: 'Practice & Recalls', mobileLabel: 'Practice', icon: 'grid_view' },
   { id: 'qbank', label: 'QBank', mobileLabel: 'QBank', icon: 'quiz' },
   { id: 'flashcards', label: `Flashcards (${FLASHCARDS.length})`, mobileLabel: 'Cards', icon: 'style' },
-  { id: 'books', label: 'Books & Library', mobileLabel: 'Library', icon: 'library_books' },
   { id: 'amc2', label: `AMC 2 (${OSCE_STATIONS.length})`, mobileLabel: 'AMC 2', icon: 'medical_services' },
+  { id: 'vault', label: 'Revision Vault', mobileLabel: 'Vault', icon: 'inventory_2' },
+  { id: 'timetable', label: 'Smart Timetable', mobileLabel: 'Plan', icon: 'calendar_month' },
   { id: 'tutor', label: 'AI Tutor', mobileLabel: 'Tutor', icon: 'psychology' },
   { id: 'profile', label: 'Profile', mobileLabel: 'Profile', icon: 'verified_user' },
 ];
@@ -30,6 +34,8 @@ export function AppShell({
   xp,
   streak,
   email,
+  theme,
+  onToggleTheme,
   children,
 }: AppShellProps) {
   const isOnline = useOnlineStatus();
@@ -42,6 +48,12 @@ export function AppShell({
 
   return (
     <div className="min-h-screen flex flex-col bg-light-background text-light-on-surface font-body">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:rounded focus:bg-light-primary focus:text-light-on-primary focus:font-label focus:text-label-sm focus:shadow-md"
+      >
+        Skip to main content
+      </a>
       {!isOnline && (
         <div
           role="status"
@@ -71,26 +83,70 @@ export function AppShell({
               onClick={() => handleNav('home')}
               className="flex items-center gap-2 text-left whitespace-nowrap shrink-0"
             >
-              <span
-                className="material-symbols-outlined text-headline-sm text-light-primary"
+              <svg
+                viewBox="0 0 28 28"
+                fill="none"
+                className="w-6 h-6 text-light-primary shrink-0"
                 aria-hidden="true"
               >
-                clinical_notes
-              </span>
-              <span className="font-title text-title-md sm:text-title-lg text-light-primary font-semibold">
+                <rect
+                  x="1.25"
+                  y="1.25"
+                  width="25.5"
+                  height="25.5"
+                  rx="6"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                />
+                <path
+                  d="M9.5 7.2H8.6a.9.9 0 0 0-.9.9v2.2a3.8 3.8 0 0 0 7.6 0V8.1a.9.9 0 0 0-.9-.9h-.9"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M11.5 14.1v2.8a3.65 3.65 0 0 0 7.3 0v-2.1"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <circle
+                  cx="18.8"
+                  cy="12.6"
+                  r="2.2"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                />
+                <circle cx="18.8" cy="12.6" r="0.65" fill="currentColor" />
+              </svg>
+              <span className="font-display text-title-md sm:text-title-lg text-light-primary font-semibold tracking-tight">
                 AMC MasterFLO
               </span>
             </button>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             <span
               id="header-xp-pill"
-              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant text-light-on-surface font-mono text-mono-sm tabular-nums shrink-0"
+              className="hidden sm:inline font-body text-body-sm font-medium text-light-on-surface-variant tabular-nums shrink-0"
               role="status"
             >
-              <span>{xp} XP</span>
+              {xp} XP
             </span>
+
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container transition-colors shrink-0"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                {theme === 'dark' ? 'light_mode' : 'dark_mode'}
+              </span>
+            </button>
 
             <button
               type="button"
@@ -120,9 +176,8 @@ export function AppShell({
 
         {/* Mobile Scrollable Top Navigation Strip — zero bottom-bar collision with Netlify badge */}
         <nav
-          className="md:hidden flex items-center gap-1 px-gutter-md pb-2 overflow-x-auto"
+          className="md:hidden flex items-center gap-1 px-gutter-md pb-2 overflow-x-auto no-scrollbar"
           aria-label="Mobile navigation"
-          style={{ scrollbarWidth: 'none' }}
         >
           {NAV_ITEMS.map((item) => {
             const isActive =
@@ -157,9 +212,21 @@ export function AppShell({
         {/* Mobile Slide-Down Drawer Menu */}
         {mobileMenuOpen && (
           <div className="md:hidden border-t border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm flex flex-col gap-1 shadow-md">
-            <p className="px-2 pb-1 font-body text-body-sm text-light-on-surface-variant truncate">
-              {email} · {xp} XP
-            </p>
+            <div className="flex items-center justify-between gap-2 px-2 pb-1">
+              <p className="font-body text-body-sm text-light-on-surface-variant truncate tabular-nums">
+                {email} · {xp} XP
+              </p>
+              <button
+                type="button"
+                onClick={onToggleTheme}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-light-outline-variant bg-light-surface-container-low font-label text-label-sm text-light-on-surface whitespace-nowrap shrink-0"
+              >
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                  {theme === 'dark' ? 'light_mode' : 'dark_mode'}
+                </span>
+                <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
+              </button>
+            </div>
             <div className="grid grid-cols-2 gap-1.5">
               {NAV_ITEMS.map((item) => {
                 const isActive = activeRoute === item.id;
@@ -224,7 +291,11 @@ export function AppShell({
         </aside>
 
         {/* Main Workspace — generous bottom padding clears Netlify floating badge cleanly */}
-        <main className="flex-1 px-gutter-md sm:px-gutter-lg md:px-gutter-xl py-gutter-lg md:py-gutter-xl pb-28 md:pb-gutter-xl min-w-0">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="flex-1 px-gutter-md sm:px-gutter-lg md:px-gutter-xl py-gutter-lg md:py-gutter-xl pb-28 md:pb-gutter-xl min-w-0 focus:outline-none"
+        >
           <div className="max-w-5xl mx-auto flex flex-col gap-gutter-lg min-w-0">
             {children}
 

@@ -1,5 +1,6 @@
 import type { AmcSubject, McqOption, McqQuestion, OptionLetter, QuestionPattern } from '../types';
 import { AMC_BLUEPRINT_SPECS, mapSubject } from './blueprint';
+import { MASTER_BOARDS_MCQS } from './masterBoardsMcqs';
 import { MCQ_QUESTIONS } from './questions';
 
 interface ClinicalSeed {
@@ -1610,10 +1611,24 @@ export function getExpandedBankQuestions(): McqQuestion[] {
   return out;
 }
 
-/** Returns the full 6,160+ combined MCQ bank (curated flagship + expanded 11-subject drills + user AI questions). */
+const TRACK_ID_ALIASES: Record<string, string> = {
+  redbook: 'racgp',
+  em: 'etg',
+  ranzcog: 'ranzcog-ranzcp',
+  ranzcp: 'ranzcog-ranzcp',
+};
+
+function normalizeTrackId(trackId: string): string {
+  return TRACK_ID_ALIASES[trackId] ?? trackId;
+}
+
+/** Returns the full 6,208+ combined MCQ bank (curated flagship + Master the Boards AU missing topics + expanded 11-subject drills + user AI questions). */
 export function getCombinedBankQuestions(userGenerated: McqQuestion[] = []): McqQuestion[] {
   if (!cachedCombined) {
-    cachedCombined = [...MCQ_QUESTIONS, ...getExpandedBankQuestions()];
+    cachedCombined = [...MCQ_QUESTIONS, ...MASTER_BOARDS_MCQS, ...getExpandedBankQuestions()].map((q) => ({
+      ...q,
+      trackId: normalizeTrackId(q.trackId),
+    }));
   }
   if (!userGenerated || userGenerated.length === 0) return cachedCombined;
 
@@ -1622,7 +1637,7 @@ export function getCombinedBankQuestions(userGenerated: McqQuestion[] = []): Mcq
   for (const q of [...cachedCombined, ...userGenerated]) {
     if (!seen.has(q.id)) {
       seen.add(q.id);
-      merged.push(q);
+      merged.push({ ...q, trackId: normalizeTrackId(q.trackId) });
     }
   }
   return merged;

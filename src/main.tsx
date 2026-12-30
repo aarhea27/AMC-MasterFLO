@@ -5,9 +5,28 @@ import './index.css';
 
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {
-      // Service worker registration is optional in restricted preview sandboxes
-    });
+    if (import.meta.env.PROD) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {
+        // Service worker registration is optional in restricted preview sandboxes
+      });
+    } else {
+      navigator.serviceWorker
+        .getRegistrations()
+        .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+        .catch(() => {});
+      if ('caches' in window) {
+        caches
+          .keys()
+          .then((keys) =>
+            Promise.all(
+              keys
+                .filter((k) => k.startsWith('amc-masterflo-offline'))
+                .map((k) => caches.delete(k))
+            )
+          )
+          .catch(() => {});
+      }
+    }
   });
 }
 

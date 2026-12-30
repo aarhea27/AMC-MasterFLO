@@ -2,16 +2,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { enrichAllQuestions } from '../data/blueprint';
 import { getCombinedBankQuestions } from '../data/expandedBank';
 import { QUESTION_PATTERNS } from '../data/questions';
+import { getRecallBankQuestions } from '../data/recallsBank';
 import { checkAiHealth, postAiJson } from '../lib/aiClient';
 import { getDueSrsItems } from '../lib/storage';
+import { buildMcqExplainerChapters } from '../lib/videoVault';
 import type {
   AccountProgress,
+  AmcSubject,
   ConfidenceRating,
+  CustomNote,
   EnrichedMcqQuestion,
   ErrorType,
   FeedbackReport,
   FlashcardItem,
   McqQuestion,
+  MistakeNote,
   MockHistoryEntry,
   OptionLetter,
   QBankLaunchConfig,
@@ -19,6 +24,8 @@ import type {
   RouteId,
   SrsRating,
 } from '../types';
+import { NoteEditor } from './NoteEditor';
+import { VideoExplainerPlayer } from './VideoExplainerPlayer';
 
 interface QBankViewProps {
   account: AccountProgress;
@@ -47,6 +54,8 @@ interface QBankViewProps {
   onAddGeneratedQuestion: (question: McqQuestion) => void;
   onToggleFlag: (questionId: string) => void;
   onScheduleSrs: (questionId: string, label: string, rating: SrsRating) => void;
+  onAddMistakeNote?: (mistake: MistakeNote) => void;
+  onSaveCustomNote?: (note: Omit<CustomNote, 'id' | 'createdAt' | 'updatedAt'>) => void;
 }
 
 type SessionMode = 'tutor' | 'exam';
@@ -96,6 +105,19 @@ function ClinicalImageFigure({
 }) {
   const [failed, setFailed] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!expanded) return;
+    closeBtnRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setExpanded(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [expanded]);
 
   if (failed) {
     return (
@@ -152,6 +174,7 @@ function ClinicalImageFigure({
           className="fixed inset-0 z-50 bg-black/90 p-gutter-md sm:p-gutter-xl flex flex-col items-center justify-center gap-gutter-md"
         >
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={() => setExpanded(false)}
             className="self-end inline-flex items-center gap-1 px-3 py-1.5 rounded bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm"
@@ -191,6 +214,8 @@ export function QBankView({
   onAddGeneratedQuestion,
   onToggleFlag,
   onScheduleSrs,
+  onAddMistakeNote,
+  onSaveCustomNote,
 }: QBankViewProps) {
   const [mode, setMode] = useState<SessionMode>(
     launchConfig?.mode === 'exam' || launchConfig?.mode === 'cat' ? 'exam' : 'tutor'
@@ -235,6 +260,7 @@ export function QBankView({
   const [examRemainingSec, setExamRemainingSec] = useState(0);
   const [examTotalSec, setExamTotalSec] = useState(0);
   const [examSubmitted, setExamSubmitted] = useState(false);
+  const [confirmFinishOpen, setConfirmFinishOpen] = useState(false);
   const handledLaunchRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -249,10 +275,25 @@ export function QBankView({
     };
   }, []);
 
+  const [bankMode, setBankMode] = useState<'standard' | 'recalls'>(
+    launchConfig?.bankMode ?? 'standard'
+  );
+  const [bulkConvertedMsg, setBulkConvertedMsg] = useState<string | null>(null);
+  const [showCustomNoteBox, setShowCustomNoteBox] = useState(false);
+
+  useEffect(() => {
+    if (launchConfig?.bankMode) {
+      setBankMode(launchConfig.bankMode);
+    }
+  }, [launchConfig?.id, launchConfig?.bankMode]);
+
   const allQuestions = useMemo<EnrichedMcqQuestion[]>(() => {
+    if (bankMode === 'recalls') {
+      return getRecallBankQuestions();
+    }
     const generated = Array.isArray(account.generatedQuestions) ? account.generatedQuestions : [];
     return enrichAllQuestions(getCombinedBankQuestions(generated));
-  }, [account.generatedQuestions]);
+  }, [account.generatedQuestions, bankMode]);
 
   const byId = useMemo(() => {
     const map = new Map<string, EnrichedMcqQuestion>();
@@ -268,7 +309,7 @@ export function QBankView({
   const launchIdSet = useMemo(() => {
     if (!launchConfig?.questionIds?.length) return null;
     return new Set(launchConfig.questionIds);
-  }, [launchConfig?.id]);
+  }, [launchConfig?.id, launchConfig?.questionIds]);
 
   const poolForFilters = useMemo(() => {
     return allQuestions.filter((q) => {
@@ -357,7 +398,7 @@ export function QBankView({
     }
   }, [launchConfig, byId, allQuestions]);
 
-  const filterKey = `${launchConfig?.id ?? 'none'}::${trackFilter ?? 'all'}::${specialtyFilter ?? 'all'}::${patternFilter}::${unseenOnly}::${flaggedOnly}::${dueOnly}::${incorrectOnly}::${imagesOnly}`;
+  const filterKey = `${bankMode}::${launchConfig?.id ?? 'none'}::${trackFilter ?? 'all'}::${specialtyFilter ?? 'all'}::${patternFilter}::${unseenOnly}::${flaggedOnly}::${dueOnly}::${incorrectOnly}::${imagesOnly}`;
   const lastFilterKeyRef = useRef<string>('');
   useEffect(() => {
     if (lastFilterKeyRef.current !== filterKey) {
@@ -392,7 +433,7 @@ export function QBankView({
       setShowVideoPanel(false);
       setShowErrata(false);
     }
-  }, [tutorQuestion?.id, account.notesMap]);
+  }, [tutorQuestion?.id]);
 
   const activeQuestion = mode === 'exam' && examPhase === 'active' ? examQuestion : tutorQuestion;
   const isFlagged = activeQuestion ? account.flaggedIds.includes(activeQuestion.id) : false;
@@ -407,6 +448,7 @@ export function QBankView({
 
   const submitExamBlock = useCallback(() => {
     if (examSubmitted) return;
+    setConfirmFinishOpen(false);
     setExamSubmitted(true);
     setExamPhase('summary');
 
@@ -422,6 +464,26 @@ export function QBankView({
       if (picked) {
         answeredCount += 1;
         onAnswerQuestion(q.id, q.trackId, q.specialty, picked, right);
+        if (!right && onAddMistakeNote) {
+          const wrongText = q.options.find((o) => o.letter === picked)?.text ?? '';
+          const correctText = q.options.find((o) => o.letter === q.correctOption)?.text ?? '';
+          onAddMistakeNote({
+            id: `mn-${q.id}`,
+            questionId: q.id,
+            subject: q.subject,
+            topic: q.specialty,
+            stemPreview: q.stem.slice(0, 180) + (q.stem.length > 180 ? '…' : ''),
+            wrongLetter: picked,
+            wrongText,
+            correctLetter: q.correctOption,
+            correctText,
+            conceptMissed: q.rationaleTitle,
+            takeHomePearl: q.keyLearningPoint,
+            guideline: q.guideline,
+            createdAt: new Date().toISOString(),
+            isRecall: Boolean(q.isRecall),
+          });
+        }
         if (examGuessedMap[q.id]) {
           guessedCount += 1;
           onUpdateAnswerMeta(q.id, { confidence: 'guessed' });
@@ -500,6 +562,26 @@ export function QBankView({
       selected === tutorQuestion.correctOption,
       seconds
     );
+    if (selected !== tutorQuestion.correctOption && onAddMistakeNote) {
+      const wrongText = tutorQuestion.options.find((o) => o.letter === selected)?.text ?? '';
+      const correctText = tutorQuestion.options.find((o) => o.letter === tutorQuestion.correctOption)?.text ?? '';
+      onAddMistakeNote({
+        id: `mn-${tutorQuestion.id}`,
+        questionId: tutorQuestion.id,
+        subject: tutorQuestion.subject,
+        topic: tutorQuestion.specialty,
+        stemPreview: tutorQuestion.stem.slice(0, 180) + (tutorQuestion.stem.length > 180 ? '…' : ''),
+        wrongLetter: selected,
+        wrongText,
+        correctLetter: tutorQuestion.correctOption,
+        correctText,
+        conceptMissed: tutorQuestion.rationaleTitle,
+        takeHomePearl: tutorQuestion.keyLearningPoint,
+        guideline: tutorQuestion.guideline,
+        createdAt: new Date().toISOString(),
+        isRecall: Boolean(tutorQuestion.isRecall),
+      });
+    }
   };
 
   const handleRateSrs = (rating: SrsRating) => {
@@ -984,7 +1066,7 @@ export function QBankView({
               type="checkbox"
               checked={strictCatMode}
               onChange={(e) => setStrictCatMode(e.target.checked)}
-              className="w-4 h-4 accent-[#0F6A5F]"
+              className="w-4 h-4 accent-light-primary"
             />
             <span>Strict CAT Exam Simulation (no going back once you advance)</span>
           </label>
@@ -1100,7 +1182,7 @@ export function QBankView({
                   onChange={(e) =>
                     setExamGuessedMap((prev) => ({ ...prev, [examQuestion.id]: e.target.checked }))
                   }
-                  className="w-4 h-4 accent-[#B45309]"
+                  className="w-4 h-4 accent-streak"
                 />
                 <span>Mark as guessed</span>
               </label>
@@ -1128,7 +1210,7 @@ export function QBankView({
                 )}
                 <button
                   type="button"
-                  onClick={submitExamBlock}
+                  onClick={() => setConfirmFinishOpen(true)}
                   className="px-gutter-lg py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container"
                 >
                   Finish &amp; Score
@@ -1136,6 +1218,51 @@ export function QBankView({
               </div>
             </footer>
           </article>
+
+          {confirmFinishOpen && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="confirm-finish-title"
+              onClick={() => setConfirmFinishOpen(false)}
+              className="fixed inset-0 z-50 bg-black/60 p-gutter-md flex items-center justify-center"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg flex flex-col gap-gutter-md shadow-lg"
+              >
+                <h2 id="confirm-finish-title" className="font-headline text-headline-md text-light-primary">
+                  Submit exam block?
+                </h2>
+                <p className="font-body text-body-md text-light-on-surface-variant">
+                  You have answered{' '}
+                  <strong className="text-light-on-surface">
+                    {Object.keys(examAnswers).length} of {examQuestions.length}
+                  </strong>{' '}
+                  questions.
+                  {examQuestions.length - Object.keys(examAnswers).length > 0
+                    ? ` ${examQuestions.length - Object.keys(examAnswers).length} unanswered item(s) will be scored as incorrect.`
+                    : ' All questions have an answer selected.'}
+                </p>
+                <div className="flex items-center justify-end gap-gutter-sm pt-gutter-xs">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmFinishOpen(false)}
+                    className="px-gutter-md py-2 rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-label text-label-md"
+                  >
+                    Continue Exam
+                  </button>
+                  <button
+                    type="button"
+                    onClick={submitExamBlock}
+                    className="px-gutter-lg py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-light-primary-container"
+                  >
+                    Confirm Finish &amp; Score
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </>
       )}
 
@@ -1244,12 +1371,53 @@ export function QBankView({
               </button>
               <button
                 type="button"
+                onClick={() => {
+                  let count = 0;
+                  examQuestions.forEach((q) => {
+                    const picked = examAnswers[q.id];
+                    if (picked && picked !== q.correctOption) {
+                      const correctText = q.options.find((o) => o.letter === q.correctOption)?.text ?? '';
+                      onCreatePersonalCard({
+                        id: `card-${q.id}`,
+                        deckId: 'personal',
+                        deckTag: `${q.subject} · Wrong Answer`,
+                        question: `${q.stem.slice(0, 140)}…\n\n${q.leadIn}`,
+                        hint: `${q.specialty} — ${q.guideline}`,
+                        answer: `${q.correctOption}: ${correctText}\n\n${q.keyLearningPoint}`,
+                        sourceQuestionId: q.id,
+                        createdAt: new Date().toISOString(),
+                      });
+                      count += 1;
+                    }
+                  });
+                  setBulkConvertedMsg(
+                    count > 0
+                      ? `Converted ${count} missed question(s) into Wrong-Answer SRS Flashcards in your Revision Vault!`
+                      : 'All answered questions were correct — zero missed cards to convert!'
+                  );
+                }}
+                className="px-gutter-md py-2 rounded bg-streak-container text-on-streak-container font-label text-label-md"
+              >
+                Convert All Missed → Flashcards
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('vault')}
+                className="px-gutter-md py-2 rounded border border-light-primary text-light-primary font-label text-label-md"
+              >
+                Open Revision Vault
+              </button>
+              <button
+                type="button"
                 onClick={() => onNavigate('tutor')}
                 className="px-gutter-md py-2 rounded border border-light-secondary text-light-secondary font-label text-label-md"
               >
                 Debrief with AI Tutor
               </button>
             </div>
+            {bulkConvertedMsg && (
+              <p className="font-body text-body-sm text-light-primary">{bulkConvertedMsg}</p>
+            )}
           </article>
         </section>
       )}
@@ -1293,16 +1461,32 @@ export function QBankView({
           <>
             <article className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-lg">
               <div className="flex flex-wrap items-center justify-between gap-gutter-sm text-body-sm text-light-on-surface-variant">
-                <span>
-                  {tutorQuestion.pattern}
-                  {tutorQuestion.highYield ? ' · High Yield' : ''}
-                  {tutorQuestion.isGenerated ? ' · AI Draft' : ` · ${tutorQuestion.reviewStatus}`}
-                </span>
-                {currentRecord && !checked && (
-                  <span className="tabular-nums">
-                    Previously answered ({currentRecord.correct ? 'correct' : 'review'})
+                <div className="flex flex-wrap items-center gap-2">
+                  <span>
+                    {tutorQuestion.pattern}
+                    {tutorQuestion.highYield ? ' · High Yield' : ''}
+                    {tutorQuestion.isGenerated ? ' · AI Draft' : ` · ${tutorQuestion.reviewStatus}`}
                   </span>
-                )}
+                  {tutorQuestion.recallMeta && (
+                    <span className="px-2 py-0.5 rounded bg-streak-container text-on-streak-container font-label text-[11px]">
+                      Recall {tutorQuestion.recallMeta.examMonth} · Repeated {tutorQuestion.recallMeta.repeatCount}×
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setBankMode((m) => (m === 'standard' ? 'recalls' : 'standard'))}
+                    className="px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface-container-low font-label text-[11px] text-light-primary hover:border-light-primary"
+                  >
+                    {bankMode === 'recalls' ? 'Switch to Standard QBank' : 'Switch to 2-Yr Recalls'}
+                  </button>
+                  {currentRecord && !checked && (
+                    <span className="tabular-nums">
+                      Previously answered ({currentRecord.correct ? 'correct' : 'review'})
+                    </span>
+                  )}
+                </div>
               </div>
 
               <div className="flex flex-col gap-gutter-md max-w-prose">
@@ -1544,8 +1728,8 @@ export function QBankView({
                   </p>
                   {tutorQuestion.rationalePoints.length > 0 && (
                     <ul className="flex flex-col gap-gutter-xs pl-gutter-md list-disc font-body text-body-md text-light-on-surface-variant">
-                      {tutorQuestion.rationalePoints.map((pt) => (
-                        <li key={pt.drugOrOption}>
+                      {tutorQuestion.rationalePoints.map((pt, i) => (
+                        <li key={`${pt.drugOrOption}-${i}`}>
                           <strong className="text-light-on-surface">{pt.drugOrOption}:</strong>{' '}
                           {pt.explanation}
                         </li>
@@ -1554,7 +1738,7 @@ export function QBankView({
                   )}
                   <p className="font-body text-body-sm text-light-on-surface-variant pt-1">
                     <strong>Citation:</strong> {tutorQuestion.citation.name} ({tutorQuestion.citation.edition},{' '}
-                    {tutorQuestion.citation.year}) · <strong>Reviewed:</strong>{' '}
+                    {tutorQuestion.citation.year}) · <strong>Guideline check:</strong>{' '}
                     {tutorQuestion.clinicianReviewedAt} · <strong>Provenance:</strong>{' '}
                     {tutorQuestion.provenance}
                   </p>
@@ -1603,29 +1787,44 @@ export function QBankView({
                 )}
 
                 {showVideoPanel && (
-                  <div className="rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-md flex flex-col gap-gutter-sm">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-label text-label-md text-light-primary">
-                        Video coming soon · Approved 90-second script &amp; transcript
+                  <VideoExplainerPlayer
+                    videoId={`vid-mcq-${tutorQuestion.id}`}
+                    title={`${tutorQuestion.specialty} — ${tutorQuestion.rationaleTitle}`}
+                    subject={tutorQuestion.subject}
+                    sourceType="question"
+                    sourceId={tutorQuestion.id}
+                    chapters={buildMcqExplainerChapters(tutorQuestion)}
+                    defaultCaptions={showCaptions}
+                    onSaveCustomNote={onSaveCustomNote}
+                  />
+                )}
+
+                {onSaveCustomNote && (
+                  <div className="flex flex-col gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowCustomNoteBox((o) => !o)}
+                      className="w-fit inline-flex items-center gap-1 px-3 py-1.5 rounded border border-light-outline-variant text-light-on-surface font-label text-label-sm hover:border-light-primary"
+                    >
+                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                        edit_note
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => setShowCaptions((c) => !c)}
-                        className="font-label text-label-sm text-light-secondary hover:underline"
-                      >
-                        Captions: {showCaptions ? 'On' : 'Off'}
-                      </button>
-                    </div>
-                    <p className="font-body text-body-sm text-light-on-surface-variant">
-                      Planned HLS signed-URL stream (expiring, non-shareable). Below is the structured
-                      4-part explanation transcript:
-                    </p>
-                    <ol className="pl-gutter-md list-decimal font-body text-body-sm text-light-on-surface flex flex-col gap-1">
-                      <li><strong>Stem:</strong> {tutorQuestion.video.scriptSections.stemSummary}</li>
-                      <li><strong>Reasoning:</strong> {tutorQuestion.video.scriptSections.reasoning}</li>
-                      <li><strong>Answer:</strong> {tutorQuestion.video.scriptSections.correctAnswer}</li>
-                      <li><strong>Top 2 Traps:</strong> {tutorQuestion.video.scriptSections.topTraps[0]} · {tutorQuestion.video.scriptSections.topTraps[1]}</li>
-                    </ol>
+                      <span>{showCustomNoteBox ? 'Hide Note Editor' : 'Make Your Own Note'}</span>
+                    </button>
+                    {showCustomNoteBox && (
+                      <NoteEditor
+                        initialTitle={tutorQuestion.rationaleTitle}
+                        initialSubject={tutorQuestion.subject as AmcSubject}
+                        initialTags={[tutorQuestion.specialty.toLowerCase(), tutorQuestion.isRecall ? 'recall' : 'qbank']}
+                        sourceType="question"
+                        sourceId={tutorQuestion.id}
+                        onSave={(draft) => {
+                          onSaveCustomNote(draft);
+                          setShowCustomNoteBox(false);
+                        }}
+                        onCancel={() => setShowCustomNoteBox(false)}
+                      />
+                    )}
                   </div>
                 )}
 
@@ -1725,7 +1924,7 @@ export function QBankView({
                 <div className="pt-gutter-md border-t border-light-outline-variant flex flex-col gap-gutter-sm">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
                     <span className="font-label text-label-md text-light-on-surface-variant">
-                      Schedule in SRS Due Queue (FSRS + SM-2):
+                      Schedule in Spaced-Repetition Due Queue:
                     </span>
                     <div className="flex flex-wrap items-center gap-gutter-sm">
                       {(['Again', 'Hard', 'Good', 'Easy'] as SrsRating[]).map((rating) => (

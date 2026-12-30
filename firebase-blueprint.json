@@ -58,11 +58,11 @@
         },
         "flaggedIds": {
           "type": "array",
-          "description": "Bounded list of bookmarked question IDs (max 200)."
+          "description": "Bounded list of bookmarked question IDs (max 500)."
         },
         "srsQueue": {
           "type": "array",
-          "description": "Bounded list of scheduled spaced-repetition items (max 200)."
+          "description": "Bounded list of scheduled spaced-repetition items (max 500)."
         },
         "reviewedCards": {
           "type": "number",
@@ -70,7 +70,7 @@
         },
         "completedStationIds": {
           "type": "array",
-          "description": "Bounded list of completed OSCE station IDs (max 50)."
+          "description": "Bounded list of completed OSCE station IDs (max 150)."
         },
         "topicStats": {
           "type": "object",
@@ -221,6 +221,32 @@
         "isGenerated",
         "createdAt"
       ]
+    },
+    "StudyRecord": {
+      "title": "StudyRecord",
+      "description": "Owner-only sharded JSON document storing extended notes, E2E vault ciphertext, mock/tutor history, preferences, and overflow answers.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recordKey": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "payloadJson": {
+          "type": "string",
+          "maxLength": 920000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "recordKey", "payloadJson", "updatedAt"]
     }
   },
   "firestore": {
@@ -231,6 +257,10 @@
     "/users/{userId}/generatedQuestions/{questionId}": {
       "schema": { "$ref": "#/entities/GeneratedQuestion" },
       "description": "Subcollection storing immutable AI-generated fresh MCQs owned by the user."
+    },
+    "/users/{userId}/studyRecords/{recordKey}": {
+      "schema": { "$ref": "#/entities/StudyRecord" },
+      "description": "Subcollection storing sharded notes, E2E vault, history, preferences, and overflow answers owned by the user."
     }
   }
 }

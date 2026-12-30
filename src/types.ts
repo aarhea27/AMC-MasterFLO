@@ -5,6 +5,8 @@ export type RouteId =
   | 'flashcards'
   | 'books'
   | 'amc2'
+  | 'vault'
+  | 'timetable'
   | 'tutor'
   | 'profile'
   | 'details'
@@ -135,6 +137,23 @@ export interface McqQuestion {
   similarQuestionIds?: string[];
   errata?: ErrataEntry[];
   video?: VideoExplanationMeta;
+  // Past 2-Year High-Yield Recall & Blue Book taxonomy metadata
+  isRecall?: boolean;
+  recallMeta?: {
+    examMonth: string;
+    repeatCount: number;
+    sourceTheme: string;
+    verifiedGuideline: string;
+    patientGroup: string;
+    clinicianTask: string;
+    systemCode: string;
+    blueBookUpdateNote?: string;
+  };
+  patientGroup?: string;
+  clinicianTask?: string;
+  systemCode?: string;
+  functionCode?: string;
+  anthologyRef?: string;
 }
 
 export interface EnrichedMcqQuestion extends McqQuestion {
@@ -214,6 +233,14 @@ export interface OsceMessage {
   text: string;
 }
 
+export type OsceCategory =
+  | 'History Taking'
+  | 'Physical Examination'
+  | 'Counselling & Management'
+  | 'Breaking Bad News'
+  | 'Emergency & Acute Care'
+  | 'Ethics & Cultural Safety';
+
 export interface OsceStation {
   id: string;
   stationNumber: number;
@@ -229,6 +256,10 @@ export interface OsceStation {
   placeholder: string;
   systemPrompt: string;
   discipline?: AmcSubject;
+  category?: OsceCategory;
+  vitals?: string;
+  doorInstructions?: string;
+  vivaPrompts?: string[];
   examinerInstructions?: string;
   rubricChecklist?: string[];
   modelConsultation?: string;
@@ -337,7 +368,92 @@ export interface QBankLaunchConfig {
   durationSec?: number | null;
   mockId?: string | null;
   isDiagnostic?: boolean;
+  bankMode?: 'standard' | 'recalls';
   autoStartExam?: boolean;
+}
+
+export interface MistakeNote {
+  id: string;
+  questionId: string;
+  subject: AmcSubject;
+  topic: string;
+  stemPreview: string;
+  wrongLetter: OptionLetter;
+  wrongText: string;
+  correctLetter: OptionLetter;
+  correctText: string;
+  conceptMissed: string;
+  takeHomePearl: string;
+  guideline: string;
+  createdAt: string;
+  convertedToCardId?: string;
+  isRecall?: boolean;
+}
+
+export type NoteHighlightColor = 'teal' | 'amber' | 'coral' | 'slate';
+
+export interface CustomNote {
+  id: string;
+  title: string;
+  subject: AmcSubject;
+  sourceType: 'question' | 'video' | 'osce' | 'tutor' | 'general';
+  sourceId?: string;
+  tags: string[];
+  color: NoteHighlightColor;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SavedVideoMeta {
+  id: string;
+  title: string;
+  subject: AmcSubject;
+  sourceType: 'question' | 'osce';
+  sourceId: string;
+  durationSec: number;
+  sizeBytes: number;
+  savedAt: string;
+  chapters: Array<{ title: string; summary: string }>;
+}
+
+export interface TimetableConfig {
+  targetExam: 'amc1' | 'amc2' | 'both';
+  examDate: string;
+  weekdayHours: number;
+  weekendHours: number;
+  stage: 'beginner' | 'intermediate' | 'revision';
+  weakestSubjects: AmcSubject[];
+  strongestSubjects: AmcSubject[];
+  studyMode: 'video' | 'qbank' | 'balanced';
+}
+
+export interface TimetableTask {
+  id: string;
+  title: string;
+  detail: string;
+  subject: AmcSubject;
+  category: 'qbank' | 'recalls' | 'video' | 'flashcards' | 'osce' | 'mock' | 'revision';
+  durationMinutes: number;
+  completed: boolean;
+  targetRoute: RouteId;
+}
+
+export interface TimetableDay {
+  dateKey: string;
+  dayNumber: number;
+  label: string;
+  isWeekend: boolean;
+  totalMinutes: number;
+  tasks: TimetableTask[];
+  missed?: boolean;
+}
+
+export interface StudyTimetable {
+  config: TimetableConfig;
+  createdAt: string;
+  updatedAt: string;
+  days: TimetableDay[];
 }
 
 export interface AccountProgress {
@@ -367,6 +483,10 @@ export interface AccountProgress {
   preferences: StudyPreferences;
   encryptedNotesVault?: EncryptedBlobRecord | null;
   hasE2EKey?: boolean;
+  // Local-persisted Revision Vault & Smart Timetable
+  mistakeNotes?: MistakeNote[];
+  customNotes?: CustomNote[];
+  timetable?: StudyTimetable | null;
 }
 
 export interface AppStorageState {

@@ -6,6 +6,8 @@ import {
   VERIFIED_AMC_EXAM_FACTS,
 } from '../data/blueprint';
 import { getCombinedBankQuestions } from '../data/expandedBank';
+import { OFFICIAL_AMC_CAT_WEIGHTAGES, SUBJECT_WEIGHT_BADGE } from '../data/handbooksData';
+import { getRecallBankQuestions } from '../data/recallsBank';
 import {
   getMocksForSubject,
   HALF_MOCK_SPEC,
@@ -98,10 +100,15 @@ export function PracticeHubView({
   const [mockCategory, setMockCategory] = useState<MockCategory>('subject');
   const [mockSubjectFilter, setMockSubjectFilter] = useState<'ALL' | AmcSubject>('ALL');
 
+  const [bankMode, setBankMode] = useState<'standard' | 'recalls'>('standard');
+
   const allEnriched = useMemo(() => {
+    if (bankMode === 'recalls') {
+      return getRecallBankQuestions();
+    }
     const combined = getCombinedBankQuestions(account.generatedQuestions ?? []);
     return enrichAllQuestions(combined);
-  }, [account.generatedQuestions]);
+  }, [account.generatedQuestions, bankMode]);
 
   const hierarchy = useMemo(() => buildBlueprintHierarchy(allEnriched), [allEnriched]);
 
@@ -465,11 +472,12 @@ export function PracticeHubView({
                             topicFilters: [t.topic],
                             questionIds: t.questionIds.slice(0, 40),
                             mode: 'tutor',
+                            bankMode,
                           })
                         }
                         className="px-3 py-1.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm hover:bg-light-secondary hover:text-light-on-secondary whitespace-nowrap"
                       >
-                        Practise Topic
+                        Practice Topic
                       </button>
                       <button
                         type="button"
@@ -543,7 +551,7 @@ export function PracticeHubView({
             </h1>
             <p className="font-body text-body-md text-light-on-surface-variant max-w-prose">
               <strong className="text-light-primary font-semibold tabular-nums">
-                {allEnriched.length.toLocaleString()} MCQs
+                {allEnriched.length.toLocaleString()} {bankMode === 'recalls' ? 'High-Yield Recall MCQs' : 'Standard MCQs'}
               </strong>{' '}
               across 11 AMC subjects · 55 subject mocks + 30 mixed-bag full mocks.
             </p>
@@ -593,6 +601,38 @@ export function PracticeHubView({
               <span>Diagnostic</span>
             </button>
           </div>
+        </div>
+
+        {/* Prominent Standard Q-Bank vs Past 2-Year High-Yield Recalls Toggle */}
+        <div
+          className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-1.5 rounded-2xl border border-light-outline-variant bg-light-surface-container-low w-full max-w-2xl"
+          role="group"
+          aria-label="Question bank mode"
+        >
+          <button
+            type="button"
+            aria-pressed={bankMode === 'standard'}
+            onClick={() => setBankMode('standard')}
+            className={`px-3 py-2.5 rounded-xl font-label text-label-sm text-center transition-colors ${
+              bankMode === 'standard'
+                ? 'bg-light-primary text-light-on-primary shadow-xs font-semibold'
+                : 'text-light-on-surface-variant hover:text-light-on-surface'
+            }`}
+          >
+            Standard Q-Bank (6,208+)
+          </button>
+          <button
+            type="button"
+            aria-pressed={bankMode === 'recalls'}
+            onClick={() => setBankMode('recalls')}
+            className={`px-3 py-2.5 rounded-xl font-label text-label-sm text-center transition-colors ${
+              bankMode === 'recalls'
+                ? 'bg-streak text-on-streak shadow-xs font-semibold'
+                : 'text-light-on-surface-variant hover:text-light-on-surface'
+            }`}
+          >
+            Past 2-Year High-Yield Recalls (5,200 Qs)
+          </button>
         </div>
 
         {/* Clean Single-Row 3-Column Tabs — Never wraps awkwardly */}
@@ -646,32 +686,68 @@ export function PracticeHubView({
             />
           </label>
 
+          {/* Official AMC CAT Blueprint Weightage Strip */}
+          <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-label text-label-sm text-light-primary">
+                Official AMC CAT Historical Blueprint Weightages
+              </span>
+              <span className="font-body text-[12px] text-light-on-surface-variant">
+                {bankMode === 'recalls'
+                  ? 'Showing original recall-theme items tagged by Exam Month & Repeat Count'
+                  : 'Proportional across all 11 subjects & 6 core buckets'}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+              {OFFICIAL_AMC_CAT_WEIGHTAGES.map((b) => (
+                <div key={b.id} className="rounded border border-light-outline-variant/70 bg-light-surface-container-low px-2.5 py-2">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="font-label text-[11px] text-light-on-surface truncate">{b.label.split(' / ')[0]}</span>
+                    <span className="font-mono text-[11px] text-light-primary font-semibold">{b.weightPct}%</span>
+                  </div>
+                  <div className="h-1.5 rounded-full bg-light-surface-container-high mt-1.5 overflow-hidden">
+                    <div className={`h-full ${b.colorClass}`} style={{ width: `${Math.min(100, b.weightPct * 2.5)}%` }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
           {/* Clean Responsive Card Grid — Zero squished 1-word columns */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
             {filteredSubjects.map((node) => {
               const attempted = node.questionIds.filter((id) => Boolean(account.answeredMap[id])).length;
               const pct = node.count > 0 ? Math.round((attempted / node.count) * 100) : 0;
+              const wt = SUBJECT_WEIGHT_BADGE[node.subject];
               return (
                 <article
                   key={node.subject}
-                  className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md hover:border-light-secondary/60 transition-colors"
+                  className="bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl p-gutter-lg flex flex-col justify-between gap-gutter-md shadow-xs hover:border-light-secondary transition-colors"
                 >
                   <button
                     type="button"
                     onClick={() => setActiveSubjectDetail(node.subject)}
-                    className="flex items-start gap-gutter-md text-left w-full"
+                    className="flex flex-col sm:flex-row sm:items-start gap-gutter-md text-left w-full"
                   >
                     <ProgressRing pct={pct} label={`${node.shortLabel} completion`} size={48} />
-                    <div className="flex flex-col gap-1 min-w-0 flex-1">
-                      <h2 className="font-title text-title-md text-light-on-surface font-semibold">
-                        {node.shortLabel}
-                      </h2>
+                    <div className="flex flex-col gap-1 min-w-0 flex-1 w-full">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <h2 className="font-title text-title-md text-light-on-surface font-semibold">
+                          {node.shortLabel}
+                        </h2>
+                        <span className={`px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold whitespace-nowrap ${wt.highYield ? 'bg-streak-container text-on-streak-container' : 'bg-light-surface-container-low text-light-on-surface-variant'}`}>
+                          {wt.highYield ? `HIGH YIELD · ${wt.pct}%` : `${wt.pct}% WEIGHT`}
+                        </span>
+                      </div>
                       <p className="font-body text-body-sm text-light-on-surface-variant line-clamp-1">
                         {node.subject}
                       </p>
                       <p className="font-mono text-mono-sm text-light-secondary tabular-nums">
                         {node.count.toLocaleString()} Q · 5 Mocks · {node.weightPct}%
                       </p>
+                      <div className="h-1.5 w-full rounded-full bg-light-surface-container-low overflow-hidden mt-1">
+                        <div className="h-full bg-light-primary transition-all" style={{ width: `${Math.max(4, pct)}%` }} />
+                      </div>
                     </div>
                   </button>
 
@@ -679,7 +755,7 @@ export function PracticeHubView({
                     <button
                       type="button"
                       onClick={() => setActiveSubjectDetail(node.subject)}
-                      className="flex-1 py-2 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container whitespace-nowrap"
+                      className="flex-1 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container whitespace-nowrap"
                     >
                       Open Subject
                     </button>
@@ -687,16 +763,17 @@ export function PracticeHubView({
                       type="button"
                       onClick={() =>
                         onLaunchSession({
-                          id: `quick-${node.subject}-${Date.now()}`,
-                          title: `${node.shortLabel} — Quick Drill`,
+                          id: `quick-${bankMode}-${node.subject}-${Date.now()}`,
+                          title: `${node.shortLabel} — ${bankMode === 'recalls' ? '2-Yr Recalls' : 'Quick Drill'}`,
                           subjectFilters: [node.subject],
                           questionIds: node.questionIds.slice(0, 30),
                           mode: 'tutor',
+                          bankMode,
                         })
                       }
-                      className="px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-label text-label-sm hover:bg-light-surface-container whitespace-nowrap"
+                      className="px-4 py-2 rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-label text-label-sm hover:bg-light-surface-container whitespace-nowrap"
                     >
-                      Practise
+                      Practice
                     </button>
                   </div>
                 </article>

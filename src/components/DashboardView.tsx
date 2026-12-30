@@ -156,57 +156,145 @@ export function DashboardView({
   const totalErrorsLogged = Object.values(confidenceAnalytics.errorCounts).reduce((a, b) => a + b, 0);
 
   return (
-    <section className="flex flex-col gap-gutter-lg">
-      {/* Page Header */}
-      <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-gutter-md">
-        <div className="flex flex-col gap-gutter-xs">
-          <h1 className="font-headline text-headline-lg text-light-on-surface">
-            Study Overview
-          </h1>
-          <p className="font-title text-body-md italic text-light-on-surface-variant">
-            {onboarding?.completed
-              ? `${weeklyPlan.goalLabel} · ${weeklyPlan.hrs} hrs/wk${
-                  daysUntilExam !== null && daysUntilExam > 0 ? ` · ${daysUntilExam} days to target date` : ''
-                }`
-              : 'AMC 1 MCQ & AMC 2 Clinical Preparation'}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-gutter-sm shrink-0">
-          <button
-            type="button"
-            onClick={onStartDaily20}
-            className="inline-flex items-center gap-gutter-sm px-gutter-lg py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors duration-state-change whitespace-nowrap"
-          >
-            <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-              play_arrow
+    <section className="flex flex-col gap-gutter-lg pb-6">
+      {/* EatClub-Inspired Bold Hero Banner */}
+      <header className="rounded-2xl bg-light-primary text-light-on-primary p-5 sm:p-7 flex flex-col gap-5 shadow-xs">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex flex-col gap-1.5">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-light-on-primary/15 text-light-on-primary font-mono text-[11px] font-semibold w-fit">
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">bolt</span>
+              {enrichedAll.length.toLocaleString()} MCQs · 5,200 Recalls · {totalStations} OSCE Live
             </span>
-            <span>Start Daily 20</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('practice')}
-            className="inline-flex items-center gap-gutter-xs px-gutter-md py-2.5 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low whitespace-nowrap"
-          >
-            <span>Practice Hub &amp; Mocks</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('tutor')}
-            className="inline-flex items-center gap-gutter-xs px-gutter-md py-2.5 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-label-md hover:bg-light-secondary hover:text-light-on-secondary whitespace-nowrap"
-          >
-            <span>AI Tutor</span>
-          </button>
-          {onOpenOnboarding && (
+            <h1 className="font-headline text-headline-lg sm:text-[2rem] leading-tight">
+              Ready for your AMC win today?
+            </h1>
+            <p className="font-body text-body-md text-light-on-primary/80">
+              {onboarding?.completed
+                ? `${weeklyPlan.goalLabel} · ${weeklyPlan.hrs} hrs/wk${
+                    daysUntilExam !== null && daysUntilExam > 0 ? ` · ${daysUntilExam} days to exam` : ''
+                  }`
+                : 'Personalised Australian-guideline prep for AMC Part 1 & AMC Part 2.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
               type="button"
-              onClick={onOpenOnboarding}
-              className="inline-flex items-center gap-gutter-xs px-gutter-sm py-2.5 rounded border border-light-outline-variant text-light-on-surface-variant font-label text-label-sm hover:text-light-on-surface whitespace-nowrap"
+              onClick={onStartDaily20}
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-light-on-primary text-light-primary font-label text-label-md hover:opacity-90 transition-opacity whitespace-nowrap"
             >
-              <span>{onboarding?.completed ? 'Edit Goal' : 'Set Study Goal'}</span>
+              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                play_arrow
+              </span>
+              <span>Start Daily 20</span>
             </button>
-          )}
+            <button
+              type="button"
+              onClick={() => onNavigate('tutor')}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-light-on-primary/15 border border-light-on-primary/30 text-light-on-primary font-label text-label-md hover:bg-light-on-primary/25 whitespace-nowrap"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                psychology
+              </span>
+              <span>AI Tutor</span>
+            </button>
+            {onOpenOnboarding && (
+              <button
+                type="button"
+                onClick={onOpenOnboarding}
+                className="inline-flex items-center gap-1 px-3.5 py-2.5 rounded-full text-light-on-primary/85 font-label text-label-sm hover:bg-light-on-primary/10 whitespace-nowrap"
+              >
+                <span>{onboarding?.completed ? 'Edit Goal' : 'Set Goal'}</span>
+              </button>
+            )}
+          </div>
         </div>
       </header>
+
+      {/* EatClub-Style Horizontal Scrollable Category Shortcut Pills */}
+      <nav aria-label="Quick study modes" className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+        {[
+          { icon: 'grid_view', label: 'Subjects (11)', route: 'practice' as RouteId },
+          { icon: 'history_edu', label: '2-Yr Recalls (5,200)', route: 'practice' as RouteId },
+          { icon: 'stethoscope', label: `OSCE Room (${totalStations})`, route: 'amc2' as RouteId },
+          { icon: 'style', label: `Flashcards (${FLASHCARDS.length})`, route: 'flashcards' as RouteId },
+          { icon: 'menu_book', label: 'Handbooks & AU Map', route: 'books' as RouteId },
+          { icon: 'inventory_2', label: 'Revision Vault', route: 'vault' as RouteId },
+          { icon: 'calendar_month', label: 'Smart Timetable', route: 'timetable' as RouteId },
+        ].map((chip) => (
+          <button
+            key={chip.label}
+            type="button"
+            onClick={() => onNavigate(chip.route)}
+            className="inline-flex items-center gap-1.5 shrink-0 px-4 py-2 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-sm hover:border-light-secondary hover:bg-light-secondary-container/30 transition-colors"
+          >
+            <span className="material-symbols-outlined text-[16px] text-light-secondary" aria-hidden="true">
+              {chip.icon}
+            </span>
+            <span>{chip.label}</span>
+          </button>
+        ))}
+      </nav>
+
+      {/* EatClub-Style Punchy Quick-Pick Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {[
+          {
+            badge: `${enrichedAll.length.toLocaleString()}+ Qs`,
+            badgeCls: 'bg-light-secondary-container text-light-on-secondary-container',
+            title: 'Standard QBank',
+            sub: '11 subjects · 55 mocks + 30 mixed',
+            cta: 'Practice Now',
+            action: () => onNavigate('practice'),
+          },
+          {
+            badge: '5,200 LIVE',
+            badgeCls: 'bg-streak-container text-on-streak-container',
+            title: '2-Year Recalls',
+            sub: 'Tagged by month & repeat frequency',
+            cta: 'Open Recalls',
+            action: () => onNavigate('practice'),
+          },
+          {
+            badge: `${totalStations} STATIONS`,
+            badgeCls: 'bg-success-container text-on-success-container',
+            title: 'AMC 2 Exam Room',
+            sub: 'Real-time AI examiner & rubric',
+            cta: 'Enter Room',
+            action: () => onNavigate('amc2'),
+          },
+          {
+            badge: 'AUTO NOTES',
+            badgeCls: 'bg-light-surface-container-high text-light-on-surface',
+            title: 'Revision Vault',
+            sub: 'Mistakes, crisp notes & flashcards',
+            cta: 'Review Notes',
+            action: () => onNavigate('vault'),
+          },
+        ].map((card) => (
+          <button
+            key={card.title}
+            type="button"
+            onClick={card.action}
+            className="text-left rounded-2xl bg-light-surface-container-lowest border border-light-outline-variant p-4 flex flex-col justify-between gap-3 hover:border-light-secondary transition-colors shadow-xs"
+          >
+            <div className="flex flex-col gap-1.5">
+              <span className={`px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold w-fit ${card.badgeCls}`}>
+                {card.badge}
+              </span>
+              <h2 className="font-title text-title-md text-light-on-surface leading-snug">
+                {card.title}
+              </h2>
+              <p className="font-body text-[12px] text-light-on-surface-variant leading-snug">
+                {card.sub}
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-1 font-label text-label-sm text-light-primary">
+              {card.cta}
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
+            </span>
+          </button>
+        ))}
+      </div>
 
       {/* Diagnostic Prompt if new user */}
       {scoreMeta.answeredCount < 5 && onStartDiagnostic && (
@@ -596,7 +684,7 @@ export function DashboardView({
                     onClick={() => onOpenSpecialty(topic.specialty)}
                     className="font-label text-label-md text-light-secondary hover:underline"
                   >
-                    Practise
+                    Practice
                   </button>
                 </div>
               </div>
@@ -604,6 +692,54 @@ export function DashboardView({
           </div>
         )}
       </article>
+
+      {/* Master Upgrade Quick Launch Strip */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-gutter-sm" aria-label="Quick study tools">
+        <button
+          type="button"
+          onClick={() => onNavigate('practice')}
+          className="text-left p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest hover:border-streak transition-colors"
+        >
+          <p className="font-label text-[11px] text-on-streak-container bg-streak-container px-2 py-0.5 rounded w-fit">
+            5,200 Qs
+          </p>
+          <p className="font-title text-title-sm text-light-on-surface mt-2">Past 2-Year Recalls</p>
+          <p className="font-body text-[12px] text-light-on-surface-variant">High-yield repeat themes</p>
+        </button>
+        <button
+          type="button"
+          onClick={() => onNavigate('amc2')}
+          className="text-left p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary transition-colors"
+        >
+          <p className="font-label text-[11px] text-light-primary bg-light-secondary-container px-2 py-0.5 rounded w-fit">
+            {totalStations} Stations
+          </p>
+          <p className="font-title text-title-sm text-light-on-surface mt-2">AMC 2 AI Exam Room</p>
+          <p className="font-body text-[12px] text-light-on-surface-variant">Viva + Rubric + Video</p>
+        </button>
+        <button
+          type="button"
+          onClick={() => onNavigate('vault')}
+          className="text-left p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary transition-colors"
+        >
+          <p className="font-label text-[11px] text-light-primary bg-light-secondary-container px-2 py-0.5 rounded w-fit">
+            {(account.mistakeNotes?.length ?? 0) + (account.customNotes?.length ?? 0)} Notes
+          </p>
+          <p className="font-title text-title-sm text-light-on-surface mt-2">Revision Vault</p>
+          <p className="font-body text-[12px] text-light-on-surface-variant">Mistakes, SRS &amp; Videos</p>
+        </button>
+        <button
+          type="button"
+          onClick={() => onNavigate('timetable')}
+          className="text-left p-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary transition-colors"
+        >
+          <p className="font-label text-[11px] text-light-primary bg-light-secondary-container px-2 py-0.5 rounded w-fit">
+            Adaptive
+          </p>
+          <p className="font-title text-title-sm text-light-on-surface mt-2">Smart Timetable</p>
+          <p className="font-body text-[12px] text-light-on-surface-variant">Day-by-day study plan</p>
+        </button>
+      </section>
     </section>
   );
 }

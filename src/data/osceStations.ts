@@ -1,5 +1,6 @@
-import type { AmcSubject, OsceStation } from '../types';
+import type { AmcSubject, OsceCategory, OsceStation } from '../types';
 import { EXPANDED_OSCE_STATIONS } from './expandedOsceStations';
+import { EXPANDED_OSCE_STATIONS_PART2 } from './expandedOsceStationsPart2';
 
 const CORE_OSCE_STATIONS: OsceStation[] = [
   {
@@ -222,13 +223,56 @@ const CORE_DISCIPLINES: AmcSubject[] = [
   'Medicine',
 ];
 
+const CORE_CATEGORIES: OsceCategory[] = [
+  'Counselling & Management',
+  'Emergency & Acute Care',
+  'History Taking',
+  'History Taking',
+  'Emergency & Acute Care',
+  'History Taking',
+  'Counselling & Management',
+];
+
+const CORE_VITALS = [
+  'HR 72 · BP 122/78 · RR 14 · SpO2 99% RA · Temp 36.6°C',
+  'HR 86 · BP 148/90 · RR 18 · SpO2 97% RA · Temp 36.7°C',
+  'HR 128 · RR 28 · SpO2 98% RA · Temp 38.6°C · Wt 11 kg',
+  'HR 78 · BP 124/78 · RR 14 · SpO2 99% RA · Temp 36.6°C',
+  'HR 78 · BP 118/74 · RR 16 · SpO2 99% RA · Temp 36.8°C',
+  'HR 98 · BP 124/76 · RR 18 · SpO2 98% RA · Temp 38.0°C',
+  'HR 76 · BP 136/84 · RR 14 · SpO2 98% RA · Temp 36.6°C',
+];
+
 export const OSCE_STATIONS: OsceStation[] = [
   ...CORE_OSCE_STATIONS.map((s, idx) => ({
     ...s,
     discipline: s.discipline ?? CORE_DISCIPLINES[idx] ?? 'Medicine',
-    title: s.title.replace('7 live practice stations', '36 live practice stations').replace('of 7', 'of 36'),
-    subtitle: s.subtitle.replace('7 live practice stations', '36 live practice stations'),
+    category: s.category ?? CORE_CATEGORIES[idx] ?? 'History Taking',
+    vitals: s.vitals ?? CORE_VITALS[idx],
+    doorInstructions: s.doorInstructions ?? `2 min reading: ${s.brief} Plan focused questions, red flags & Australian management.`,
+    vivaPrompts: s.vivaPrompts ?? [
+      'State your top differential diagnosis and the critical red flag you must exclude.',
+      'Outline your immediate next investigation and Australian guideline-aligned management step.',
+    ],
+    title: s.title
+      .replace('7 live practice stations', '100 live practice stations')
+      .replace('of 7', 'of 100'),
+    subtitle: `${CORE_DISCIPLINES[idx] ?? 'Medicine'} · ${CORE_CATEGORIES[idx] ?? 'History Taking'} · 2m Reading + 8m Assessment`,
   })),
-  ...EXPANDED_OSCE_STATIONS,
+  ...EXPANDED_OSCE_STATIONS.map((s) => ({
+    ...s,
+    category: s.category ?? (s.title.toLowerCase().includes('acute') || s.title.toLowerCase().includes('emergency') || s.title.toLowerCase().includes('compartment')
+      ? 'Emergency & Acute Care'
+      : s.title.toLowerCase().includes('exam')
+        ? 'Physical Examination'
+        : 'Counselling & Management'),
+    vitals: s.vitals ?? 'HR 82 · BP 128/80 · RR 16 · SpO2 98% RA · Temp 36.8°C',
+    doorInstructions: s.doorInstructions ?? `2 min reading: ${s.brief} Structure your approach using Australian guidelines.`,
+    vivaPrompts: s.vivaPrompts ?? [
+      'State your provisional diagnosis and 2 key differentials to rule out.',
+      'Summarise your safe Australian management plan and red-flag safety-netting.',
+    ],
+  })),
+  ...EXPANDED_OSCE_STATIONS_PART2,
 ];
 

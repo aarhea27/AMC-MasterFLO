@@ -3,59 +3,124 @@ import {
   handleOsceChat,
   handleQBankGenerate,
   handleTutorChat,
-} from '../../server/aiHandlers.ts';
+} from '../../server/aiHandlers';
+import {
+  checkRateLimit,
+  resolveAllowedOrigin,
+  verifyFirebaseBearerToken,
+} from '../../server/authGuard';
 
-function jsonResponse(status: number, body: Record<string, unknown>): Response {
+const MAX_BODY_BYTES = 262_144; // 256 KB
+
+function buildHeaders(req: Request): Record<string, string> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    Vary: 'Origin',
+  };
+  const allowedOrigin = resolveAllowedOrigin(
+    req.headers.get('origin'),
+    req.headers.get('x-forwarded-host') || req.headers.get('host')
+  );
+  if (allowedOrigin) {
+    headers['Access-Control-Allow-Origin'] = allowedOrigin;
+    headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS';
+    headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization';
+  }
+  return headers;
+}
+
+function jsonResponse(req: Request, body: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
-    },
+    headers: { ...buildHeaders(req), ...(extraHeaders ?? {}) },
   });
 }
 
-export default async function handler(req: Request): Promise<Response> {
-  const url = new URL(req.url);
-  const pathname = url.pathname.replace(/\/+$/, '');
-
-  if (req.method === 'GET' && (pathname === '/api/health' || pathname.endsWith('/health'))) {
-    const result = handleHealth();
-    return jsonResponse(result.status, result.body);
+async function readJsonBody(req: Request): Promise<unknown> {
+  const text = await req.text();
+  if (text.length > MAX_BODY_BYTES) {
+    throw new Error('BODY_TOO_LARGE');
   }
-
-  if (req.method === 'POST' && (pathname === '/api/osce/chat' || pathname.endsWith('/osce/chat'))) {
-    try {
-      const body = await req.json();
-      const result = await handleOsceChat(body);
-      return jsonResponse(result.status, result.body);
-    } catch {
-      return jsonResponse(400, { error: 'Invalid JSON request body.' });
-    }
+  if (!text.trim()) return {};
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error('INVALID_JSON_BODY');
   }
-
-  if (
-    req.method === 'POST' &&
-    (pathname === '/api/qbank/generate' || pathname.endsWith('/qbank/generate'))
-  ) {
-    try {
-      const body = await req.json();
-      const result = await handleQBankGenerate(body);
-      return jsonResponse(result.status, result.body);
-    } catch {
-      return jsonResponse(400, { error: 'Invalid JSON request body.' });
-    }
-  }
-
-  if (req.method === 'POST' && (pathname === '/api/tutor/chat' || pathname.endsWith('/tutor/chat'))) {
-    try {
-      const body = await req.json();
-      const result = await handleTutorChat(body);
-      return jsonResponse(result.status, result.body);
-    } catch {
-      return jsonResponse(400, { error: 'Invalid JSON request body.' });
-    }
-  }
-
-  return jsonResponse(404, { error: 'API route not found.' });
 }
+
+export default async function handler(req: Request): Promise<Response> {
+  try {
+    if (req.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: buildHeaders(req) });
+    }
+
+    const url = new URL(req.url, 'https://localhost');
+    const path = url.pathname.replace(/\/+$/, '') || '/';
+
+    if (path === '/api/health' && req.method === 'GET') {
+      const result = handleHealth();
+      return jsonResponse(req, result.body, result.status);
+    }
+
+    if (req.method !== 'POST') {
+      return jsonResponse(req, { error: 'Route not found.' }, 404);
+    }
+
+    const verified = await verifyFirebaseBearerToken(req.headers.get('authorization'));
+    if (!verified.ok) {
+      return jsonResponse(req, { error: verified.error }, verified.status);
+    }
+
+    const limit = checkRateLimit(verified.caller.uid);
+    if (!limit.allowed) {
+      return jsonResponse(
+        req,
+        {
+          code: 'RATE_LIMITED',
+          error: `Too many AI requests. Please wait ${limit.retryAfterSec} seconds and try again.`,
+        },
+        429,
+        { 'Retry-After': String(limit.retryAfterSec) }
+      );
+    }
+
+    let rawBody: unknown;
+    try {
+      rawBody = await readJsonBody(req);
+    } catch (err) {
+      if (err instanceof Error && err.message === 'BODY_TOO_LARGE') {
+        return jsonResponse(req, { error: 'Request payload is too large.' }, 413);
+      }
+      return jsonResponse(req, { error: 'Invalid JSON request body.' }, 400);
+    }
+
+    if (path === '/api/osce/chat') {
+      const result = await handleOsceChat(rawBody);
+      return jsonResponse(req, result.body, result.status);
+    }
+
+    if (path === '/api/qbank/generate') {
+      const result = await handleQBankGenerate(rawBody);
+      return jsonResponse(req, result.body, result.status);
+    }
+
+    if (path === '/api/tutor/chat') {
+      const result = await handleTutorChat(rawBody);
+      return jsonResponse(req, result.body, result.status);
+    }
+
+    return jsonResponse(req, { error: 'Unknown API route.' }, 404);
+  } catch {
+    return jsonResponse(
+      req,
+      { error: 'An unexpected AI server error occurred. Please try again.' },
+      500
+    );
+  }
+}
+
+export const config = {
+  path: ['/api/*'],
+};

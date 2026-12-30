@@ -1,6 +1,6 @@
 {
   "name": "AMC MasterFLO",
-  "description": "",
+  "description": "Australian Medical Council (AMC Part 1 CAT MCQ & Part 2 Clinical OSCE) preparation platform with Australian-guideline QBank, high-yield recall themes, mock exams, OSCE rooms, flashcards, and reference handbooks.",
   "requestFramePermissions": [
     "microphone"
   ],

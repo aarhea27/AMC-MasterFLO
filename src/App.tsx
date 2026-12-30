@@ -10,7 +10,9 @@ import { PracticeHubView } from './components/PracticeHubView';
 import { ProfileView } from './components/ProfileView';
 import { ProjectDetailsView } from './components/ProjectDetailsView';
 import { QBankView } from './components/QBankView';
+import { RevisionVaultView } from './components/RevisionVaultView';
 import { SignInView } from './components/SignInView';
+import { TimetableView } from './components/TimetableView';
 import { TutorView } from './components/TutorView';
 import {
   auth,
@@ -20,6 +22,7 @@ import {
 } from './lib/firebase';
 import {
   createCloudUserProgress,
+  deleteCloudUserData,
   loadCloudUserData,
   mergeAccountProgress,
   saveCloudGeneratedQuestion,
@@ -42,11 +45,13 @@ import type {
   AccountProgress,
   AppStorageState,
   ConfidenceRating,
+  CustomNote,
   EncryptedBlobRecord,
   ErrorType,
   FeedbackReport,
   FlashcardItem,
   McqQuestion,
+  MistakeNote,
   MockHistoryEntry,
   OnboardingProfile,
   OptionLetter,
@@ -54,12 +59,36 @@ import type {
   RouteId,
   SrsRating,
   StudyPreferences,
+  StudyTimetable,
   TutorMessage,
 } from './types';
 
+const VALID_ROUTES: RouteId[] = [
+  'home',
+  'practice',
+  'qbank',
+  'flashcards',
+  'books',
+  'amc2',
+  'vault',
+  'timetable',
+  'tutor',
+  'details',
+  'profile',
+];
+
+function readRouteFromHash(): RouteId {
+  try {
+    const raw = window.location.hash.replace(/^#\/?/, '').trim() as RouteId;
+    return VALID_ROUTES.includes(raw) ? raw : 'home';
+  } catch {
+    return 'home';
+  }
+}
+
 export default function App() {
   const [storage, setStorage] = useState<AppStorageState>(() => loadStorageState());
-  const [route, setRoute] = useState<RouteId>('home');
+  const [route, setRoute] = useState<RouteId>(() => readRouteFromHash());
   const [qbankTrackFilter, setQbankTrackFilter] = useState<string | null>(null);
   const [qbankSpecialtyFilter, setQbankSpecialtyFilter] = useState<string | null>(null);
   const [qbankTitle, setQbankTitle] = useState('AMC 1 Tutor Mode — Unseen-First Mix');
@@ -74,35 +103,82 @@ export default function App() {
   const cloudDocExistsRef = useRef(false);
   const hydratedUidRef = useRef<string | null>(null);
   const syncTimerRef = useRef<number | null>(null);
+  const pendingSyncRef = useRef<{ user: User; account: AccountProgress } | null>(null);
   const latestStorageRef = useRef(storage);
   latestStorageRef.current = storage;
 
   const account = getActiveAccount(storage);
 
-  // Sync dark mode, dynamic text scale, and reduced-motion accessibility attributes
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      return window.localStorage.getItem('amc_theme') === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
+
+  // Sync saved cloud theme preference once authenticated
+  useEffect(() => {
+    if (fbUser?.emailVerified && account.preferences?.theme) {
+      setTheme(account.preferences.theme);
+    }
+  }, [fbUser?.emailVerified, account.preferences?.theme]);
+
+  // Sync dark mode, theme-color meta, dynamic text scale, and reduced-motion accessibility attributes
   useEffect(() => {
     const prefs = account.preferences;
     const root = document.documentElement;
-    if (prefs?.theme === 'dark') {
+    if (theme === 'dark') {
       root.classList.add('dark');
     } else {
       root.classList.remove('dark');
     }
+    try {
+      window.localStorage.setItem('amc_theme', theme);
+    } catch {
+      // Ignore storage quota/privacy errors
+    }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', theme === 'dark' ? '#0E1E22' : '#2E6471');
+    }
     root.setAttribute('data-text-scale', prefs?.textScale ?? 'standard');
     root.setAttribute('data-reduced-motion', prefs?.reducedMotion ? 'true' : 'false');
-  }, [account.preferences]);
+  }, [theme, account.preferences]);
 
   const navigate = useCallback((next: RouteId) => {
     setRoute(next);
+    try {
+      const nextHash = `#${next}`;
+      if (window.location.hash !== nextHash) {
+        window.history.pushState(null, '', nextHash);
+      }
+    } catch {
+      // Ignore history API restrictions in sandboxed contexts
+    }
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
-  const scheduleCloudSync = useCallback((user: User, nextAccount: AccountProgress) => {
-    if (!user.emailVerified || hydratedUidRef.current !== user.uid) return;
+  useEffect(() => {
+    const onHashChange = () => {
+      setRoute(readRouteFromHash());
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const flushPendingCloudSync = useCallback(() => {
+    const pending = pendingSyncRef.current;
+    if (!pending) return;
+    pendingSyncRef.current = null;
     if (syncTimerRef.current) {
       window.clearTimeout(syncTimerRef.current);
+      syncTimerRef.current = null;
     }
-    syncTimerRef.current = window.setTimeout(async () => {
+    const { user, account: nextAccount } = pending;
+    if (!user.emailVerified || hydratedUidRef.current !== user.uid) return;
+    void (async () => {
       try {
         setSyncError(null);
         if (!cloudDocExistsRef.current) {
@@ -114,8 +190,31 @@ export default function App() {
       } catch {
         setSyncError('Cloud sync paused — will retry on your next study action.');
       }
-    }, 1000);
+    })();
   }, []);
+
+  const scheduleCloudSync = useCallback(
+    (user: User, nextAccount: AccountProgress) => {
+      if (!user.emailVerified || hydratedUidRef.current !== user.uid) return;
+      pendingSyncRef.current = { user, account: nextAccount };
+      if (syncTimerRef.current) {
+        window.clearTimeout(syncTimerRef.current);
+      }
+      syncTimerRef.current = window.setTimeout(() => {
+        flushPendingCloudSync();
+      }, 1000);
+    },
+    [flushPendingCloudSync]
+  );
+
+  useEffect(() => {
+    const handlePageHide = () => flushPendingCloudSync();
+    window.addEventListener('pagehide', handlePageHide);
+    return () => {
+      window.removeEventListener('pagehide', handlePageHide);
+      flushPendingCloudSync();
+    };
+  }, [flushPendingCloudSync]);
 
   const hydrateVerifiedUser = useCallback(async (user: User) => {
     if (hydratedUidRef.current === user.uid) return;
@@ -155,7 +254,7 @@ export default function App() {
       const localOnlyGen = (finalAccount.generatedQuestions ?? []).filter(
         (q) => !cloudGenIds.has(q.id)
       );
-      for (const gq of localOnlyGen.slice(0, 20)) {
+      for (const gq of localOnlyGen.slice(0, 100)) {
         await saveCloudGeneratedQuestion(user.uid, gq);
       }
 
@@ -218,9 +317,9 @@ export default function App() {
 
     return () => {
       unsubscribe();
-      if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
+      flushPendingCloudSync();
     };
-  }, [hydrateVerifiedUser]);
+  }, [hydrateVerifiedUser, flushPendingCloudSync]);
 
   useEffect(() => {
     if (!fbUser?.emailVerified) return;
@@ -387,6 +486,99 @@ export default function App() {
     [updateActiveAccountAndSync]
   );
 
+  const handleAddMistakeNote = useCallback(
+    (mistake: MistakeNote) => {
+      updateActiveAccountAndSync((acct) => {
+        const existing = acct.mistakeNotes ?? [];
+        const filtered = existing.filter((m) => m.questionId !== mistake.questionId);
+        return {
+          ...acct,
+          mistakeNotes: [mistake, ...filtered].slice(0, 300),
+        };
+      });
+    },
+    [updateActiveAccountAndSync]
+  );
+
+  const handleDeleteMistakeNote = useCallback(
+    (noteId: string) => {
+      updateActiveAccountAndSync((acct) => ({
+        ...acct,
+        mistakeNotes: (acct.mistakeNotes ?? []).filter((m) => m.id !== noteId),
+      }));
+    },
+    [updateActiveAccountAndSync]
+  );
+
+  const handleConvertMistakeToCard = useCallback(
+    (mistake: MistakeNote) => {
+      const cardId = `card-${mistake.questionId}`;
+      updateActiveAccountAndSync((acct) => {
+        const existingCards = acct.personalFlashcards ?? [];
+        const nextCards = existingCards.some((c) => c.id === cardId)
+          ? existingCards
+          : [
+              {
+                id: cardId,
+                deckId: 'personal' as const,
+                deckTag: `${mistake.subject} · Mistake Note`,
+                question: `${mistake.conceptMissed}\n\n${mistake.stemPreview}`,
+                hint: `${mistake.topic} — ${mistake.guideline}`,
+                answer: `Correct (${mistake.correctLetter}): ${mistake.correctText}\n\nPearl: ${mistake.takeHomePearl}`,
+                sourceQuestionId: mistake.questionId,
+                createdAt: new Date().toISOString(),
+              },
+              ...existingCards,
+            ];
+        return {
+          ...acct,
+          personalFlashcards: nextCards,
+          mistakeNotes: (acct.mistakeNotes ?? []).map((m) =>
+            m.id === mistake.id ? { ...m, convertedToCardId: cardId } : m
+          ),
+        };
+      });
+    },
+    [updateActiveAccountAndSync]
+  );
+
+  const handleSaveCustomNote = useCallback(
+    (draft: Omit<CustomNote, 'id' | 'createdAt' | 'updatedAt'>) => {
+      const now = new Date().toISOString();
+      const note: CustomNote = {
+        ...draft,
+        id: `cn-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        createdAt: now,
+        updatedAt: now,
+      };
+      updateActiveAccountAndSync((acct) => ({
+        ...acct,
+        customNotes: [note, ...(acct.customNotes ?? [])].slice(0, 300),
+      }));
+    },
+    [updateActiveAccountAndSync]
+  );
+
+  const handleDeleteCustomNote = useCallback(
+    (noteId: string) => {
+      updateActiveAccountAndSync((acct) => ({
+        ...acct,
+        customNotes: (acct.customNotes ?? []).filter((n) => n.id !== noteId),
+      }));
+    },
+    [updateActiveAccountAndSync]
+  );
+
+  const handleSaveTimetable = useCallback(
+    (tt: StudyTimetable | null) => {
+      updateActiveAccountAndSync((acct) => ({
+        ...acct,
+        timetable: tt,
+      }));
+    },
+    [updateActiveAccountAndSync]
+  );
+
   const handleRecordMock = useCallback(
     (entry: MockHistoryEntry) => {
       updateActiveAccountAndSync((acct) => ({
@@ -455,10 +647,13 @@ export default function App() {
 
   const handleUpdatePreferences = useCallback(
     (patch: Partial<StudyPreferences>) => {
+      if (patch.theme === 'light' || patch.theme === 'dark') {
+        setTheme(patch.theme);
+      }
       updateActiveAccountAndSync((acct) => ({
         ...acct,
         preferences: {
-          theme: acct.preferences?.theme ?? 'light',
+          theme: acct.preferences?.theme ?? theme,
           textScale: acct.preferences?.textScale ?? 'standard',
           reducedMotion: acct.preferences?.reducedMotion ?? false,
           captionsEnabled: acct.preferences?.captionsEnabled ?? true,
@@ -468,8 +663,31 @@ export default function App() {
         },
       }));
     },
-    [updateActiveAccountAndSync]
+    [updateActiveAccountAndSync, theme]
   );
+
+  const handleToggleTheme = useCallback(() => {
+    const next: 'light' | 'dark' = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    try {
+      window.localStorage.setItem('amc_theme', next);
+    } catch {
+      // Ignore storage quota/privacy errors
+    }
+    if (fbUser?.emailVerified) {
+      updateActiveAccountAndSync((acct) => ({
+        ...acct,
+        preferences: {
+          theme: next,
+          textScale: acct.preferences?.textScale ?? 'standard',
+          reducedMotion: acct.preferences?.reducedMotion ?? false,
+          captionsEnabled: acct.preferences?.captionsEnabled ?? true,
+          offlinePacks: acct.preferences?.offlinePacks ?? ['core-reference'],
+          lastOfflineSyncAt: acct.preferences?.lastOfflineSyncAt ?? null,
+        },
+      }));
+    }
+  }, [theme, fbUser, updateActiveAccountAndSync]);
 
   const handleSaveEncryptedVault = useCallback(
     (vault: EncryptedBlobRecord | null, hasKey: boolean) => {
@@ -483,15 +701,50 @@ export default function App() {
   );
 
   const handleWipeLocalData = useCallback(() => {
-    updateActiveAccountAndSync((acct) => ({
-      ...acct,
-      notesMap: {},
-      encryptedNotesVault: null,
-      hasE2EKey: false,
-      tutorHistory: [],
-      feedbackReports: [],
-    }));
-  }, [updateActiveAccountAndSync]);
+    if (syncTimerRef.current) {
+      window.clearTimeout(syncTimerRef.current);
+      syncTimerRef.current = null;
+    }
+    pendingSyncRef.current = null;
+    setStorage((prev) =>
+      withActiveAccount(prev, (acct) => ({
+        ...acct,
+        xp: 0,
+        streak: 0,
+        lastActiveDate: null,
+        todayDate: new Date().toISOString().slice(0, 10),
+        todayGoalDone: false,
+        answeredMap: {},
+        flaggedIds: [],
+        srsQueue: [],
+        reviewedCards: 0,
+        completedStationIds: [],
+        generatedQuestions: [],
+        notesMap: {},
+        customNotes: [],
+        mistakeNotes: [],
+        personalFlashcards: [],
+        timetable: null,
+        mockHistory: [],
+        stationRatings: {},
+        encryptedNotesVault: null,
+        hasE2EKey: false,
+        tutorHistory: [],
+        feedbackReports: [],
+      }))
+    );
+    if (fbUser?.emailVerified) {
+      void (async () => {
+        try {
+          await deleteCloudUserData(fbUser.uid);
+          cloudDocExistsRef.current = false;
+          setSyncError(null);
+        } catch {
+          setSyncError('Local data cleared, but could not remove cloud backup right now.');
+        }
+      })();
+    }
+  }, [fbUser]);
 
   const handleAddGeneratedQuestion = useCallback(
     (question: McqQuestion) => {
@@ -602,8 +855,8 @@ export default function App() {
   if (!authReady) {
     return (
       <main className="min-h-screen flex items-center justify-center bg-light-background text-light-on-surface font-body px-gutter-lg">
-        <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-sm px-gutter-xl py-gutter-lg">
-          <p className="font-title text-title-md text-light-primary">
+        <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl px-gutter-xl py-gutter-lg">
+          <p className="font-display text-title-lg text-light-primary">
             Loading AMC MasterFLO...
           </p>
         </div>
@@ -612,7 +865,7 @@ export default function App() {
   }
 
   if (!fbUser) {
-    return <SignInView />;
+    return <SignInView theme={theme} onToggleTheme={handleToggleTheme} />;
   }
 
   if (!fbUser.emailVerified) {
@@ -622,6 +875,8 @@ export default function App() {
         onResendVerification={handleResendVerification}
         onCheckVerification={handleCheckVerification}
         onSignOutUnverified={handleSignOut}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
       />
     );
   }
@@ -633,6 +888,8 @@ export default function App() {
       xp={account.xp}
       streak={account.streak || 0}
       email={fbUser.displayName || fbUser.email || storage.email}
+      theme={theme}
+      onToggleTheme={handleToggleTheme}
     >
       {route === 'home' && (
         <DashboardView
@@ -673,6 +930,8 @@ export default function App() {
           onAddGeneratedQuestion={handleAddGeneratedQuestion}
           onToggleFlag={handleToggleFlag}
           onScheduleSrs={handleScheduleSrs}
+          onAddMistakeNote={handleAddMistakeNote}
+          onSaveCustomNote={handleSaveCustomNote}
         />
       )}
 
@@ -698,6 +957,27 @@ export default function App() {
           onNavigate={navigate}
           onCompleteStation={handleCompleteStation}
           onRateStation={handleRateStation}
+          onSaveCustomNote={handleSaveCustomNote}
+        />
+      )}
+
+      {route === 'vault' && (
+        <RevisionVaultView
+          account={account}
+          onNavigate={navigate}
+          onSaveCustomNote={handleSaveCustomNote}
+          onDeleteCustomNote={handleDeleteCustomNote}
+          onDeleteMistakeNote={handleDeleteMistakeNote}
+          onConvertMistakeToCard={handleConvertMistakeToCard}
+          onRateCard={handleRateCard}
+        />
+      )}
+
+      {route === 'timetable' && (
+        <TimetableView
+          account={account}
+          onNavigate={navigate}
+          onSaveTimetable={handleSaveTimetable}
         />
       )}
 
@@ -706,6 +986,7 @@ export default function App() {
           account={account}
           onNavigate={navigate}
           onSaveTutorHistory={handleSaveTutorHistory}
+          onSaveCustomNote={handleSaveCustomNote}
         />
       )}
 

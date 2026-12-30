@@ -1,7 +1,8 @@
 import type { AccountProgress } from '../types';
 
 function escapeCsvCell(value: unknown): string {
-  const str = String(value ?? '');
+  const raw = String(value ?? '');
+  const str = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
   if (/[",\n\r]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }
@@ -35,8 +36,9 @@ export function exportProgressAsCsv(email: string, account: AccountProgress): vo
       .join(',')
   );
 
+  const safeEmail = email.replace(/[\r\n]/g, ' ').trim();
   const csv = [
-    `# AMC MasterFLO Decrypted Study Export for ${email} (${new Date().toISOString()})`,
+    `# AMC MasterFLO Decrypted Study Export for ${safeEmail} (${new Date().toISOString()})`,
     headers.join(','),
     ...rows,
   ].join('\n');

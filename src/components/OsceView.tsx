@@ -4,7 +4,10 @@ import { VERIFIED_AMC_EXAM_FACTS } from '../data/blueprint';
 import { AMC2_VIDEO_COURSE } from '../data/mocks';
 import { OSCE_STATIONS } from '../data/osceStations';
 import { checkAiHealth, postAiJson } from '../lib/aiClient';
-import type { AccountProgress, AmcSubject, OsceMessage, RouteId } from '../types';
+import { buildOsceExplainerChapters } from '../lib/videoVault';
+import type { AccountProgress, AmcSubject, CustomNote, OsceCategory, OsceMessage, RouteId } from '../types';
+import { NoteEditor } from './NoteEditor';
+import { VideoExplainerPlayer } from './VideoExplainerPlayer';
 
 interface OsceViewProps {
   account: AccountProgress;
@@ -14,6 +17,7 @@ interface OsceViewProps {
     stationId: string,
     rating: { globalScore: number; checkedCount: number; totalCount: number }
   ) => void;
+  onSaveCustomNote?: (note: Omit<CustomNote, 'id' | 'createdAt' | 'updatedAt'>) => void;
 }
 
 interface SpeechRecognitionInstance {
@@ -42,11 +46,25 @@ export function OsceView({
   onNavigate,
   onCompleteStation,
   onRateStation,
+  onSaveCustomNote,
 }: OsceViewProps) {
   const [activeTab, setActiveTab] = useState<OsceTab>('practice');
   const [disciplineFilter, setDisciplineFilter] = useState<'all' | AmcSubject>('all');
+  const [categoryFilter, setCategoryFilter] = useState<'all' | OsceCategory>('all');
   const [libraryQuery, setLibraryQuery] = useState('');
   const [stationIndex, setStationIndex] = useState(0);
+  const [vivaAnswer, setVivaAnswer] = useState('');
+  const [vivaFeedback, setVivaFeedback] = useState<{
+    scoreOutOf7: number;
+    passed: boolean;
+    approach: number;
+    communication: number;
+    diagnosis: number;
+    safety: number;
+    management: number;
+    missedErrors: string[];
+  } | null>(null);
+  const [showStationNote, setShowStationNote] = useState(false);
   const station = OSCE_STATIONS[stationIndex];
 
   const disciplineOptions = useMemo(() => {
@@ -67,13 +85,14 @@ export function OsceView({
     const q = libraryQuery.trim().toLowerCase();
     return OSCE_STATIONS.map((s, idx) => ({ station: s, idx })).filter(({ station: s }) => {
       if (disciplineFilter !== 'all' && s.discipline !== disciplineFilter) return false;
+      if (categoryFilter !== 'all' && s.category !== categoryFilter) return false;
       if (q) {
-        const hay = `${s.title} ${s.subtitle} ${s.brief} ${s.patientName} ${s.discipline ?? ''}`.toLowerCase();
+        const hay = `${s.title} ${s.subtitle} ${s.brief} ${s.patientName} ${s.discipline ?? ''} ${s.category ?? ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [disciplineFilter, libraryQuery]);
+  }, [categoryFilter, disciplineFilter, libraryQuery]);
 
   const practiceSelectList = useMemo(() => {
     return OSCE_STATIONS.map((s, idx) => ({ station: s, idx })).filter(
@@ -91,7 +110,7 @@ export function OsceView({
   const [globalScore, setGlobalScore] = useState<number>(4);
   const [ratingSaved, setRatingSaved] = useState(false);
   const [expandedModuleId, setExpandedModuleId] = useState<string | null>(AMC2_VIDEO_COURSE[0]?.id ?? null);
-  const [captionsOn, setCaptionsOn] = useState(account.preferences?.captionsEnabled ?? true);
+  const [captionsOn] = useState(account.preferences?.captionsEnabled ?? true);
 
   const [messages, setMessages] = useState<OsceMessage[]>([
     {
@@ -397,8 +416,8 @@ export function OsceView({
                     <span className="font-label text-label-sm text-light-secondary">
                       Module {mod.moduleNumber} · {mod.skill}
                     </span>
-                    <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
-                      {mod.durationLabel} · Video coming soon
+                    <span className="font-mono text-mono-sm text-light-primary tabular-nums">
+                      {mod.durationLabel} · AI Explainer Live
                     </span>
                   </div>
                   <h2 className="font-title text-title-md text-light-on-surface">{mod.title}</h2>
@@ -415,7 +434,7 @@ export function OsceView({
                       onClick={() => setExpandedModuleId(isOpen ? null : mod.id)}
                       className="font-label text-label-sm text-light-secondary hover:underline"
                     >
-                      {isOpen ? 'Hide Captioned Script' : 'Read Captioned Script'}
+                      {isOpen ? 'Hide AI Video Debrief' : 'Watch AI Video Debrief'}
                     </button>
                     {linkedIdx >= 0 && (
                       <button
@@ -423,7 +442,7 @@ export function OsceView({
                         onClick={() => selectStation(linkedIdx)}
                         className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container"
                       >
-                        <span>Practise Linked Station</span>
+                        <span>Practice Linked Station</span>
                         <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
                           arrow_forward
                         </span>
@@ -431,26 +450,17 @@ export function OsceView({
                     )}
                   </div>
 
-                  {isOpen && (
-                    <div className="bg-light-surface-container-low rounded p-gutter-md flex flex-col gap-gutter-xs">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-label text-label-sm text-light-on-surface">
-                          Video Transcript (CC {captionsOn ? 'On' : 'Off'})
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setCaptionsOn((prev) => !prev)}
-                          className="font-label text-label-sm text-light-secondary hover:underline"
-                        >
-                          Toggle CC
-                        </button>
-                      </div>
-                      {captionsOn && (
-                        <p className="font-body text-body-sm text-light-on-surface-variant leading-relaxed">
-                          {mod.transcript}
-                        </p>
-                      )}
-                    </div>
+                  {isOpen && linkedIdx >= 0 && (
+                    <VideoExplainerPlayer
+                      videoId={`vid-osce-mod-${mod.id}`}
+                      title={`AMC 2 Module ${mod.moduleNumber}: ${mod.title}`}
+                      subject={OSCE_STATIONS[linkedIdx].discipline ?? 'Medicine'}
+                      sourceType="osce"
+                      sourceId={OSCE_STATIONS[linkedIdx].id}
+                      chapters={buildOsceExplainerChapters(OSCE_STATIONS[linkedIdx])}
+                      defaultCaptions={captionsOn}
+                      onSaveCustomNote={onSaveCustomNote}
+                    />
                   )}
                 </article>
               );
@@ -467,8 +477,24 @@ export function OsceView({
                 OSCE Station Library ({OSCE_STATIONS.length})
               </h1>
               <p className="font-body text-body-md text-light-on-surface-variant">
-                Filter across all 11 AMC disciplines, self-assess with structured rubrics, and track 1–7 global ratings.
+                Filter across all 11 AMC disciplines &amp; 6 station formats, run live AI consults, and track 1–7 global ratings.
               </p>
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {(['all', 'History Taking', 'Physical Examination', 'Counselling & Management', 'Breaking Bad News', 'Emergency & Acute Care', 'Ethics & Cultural Safety'] as const).map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setCategoryFilter(cat)}
+                    className={`px-2.5 py-1 rounded-full font-label text-[11px] border ${
+                      categoryFilter === cat
+                        ? 'bg-light-primary text-light-on-primary border-light-primary'
+                        : 'border-light-outline-variant text-light-on-surface-variant'
+                    }`}
+                  >
+                    {cat === 'all' ? 'All Categories' : cat}
+                  </button>
+                ))}
+              </div>
             </div>
             <label className="w-full sm:w-64">
               <span className="sr-only">Search stations</span>
@@ -694,6 +720,26 @@ export function OsceView({
                   </span>
                 </header>
 
+                {/* Simulated Australian Consultation Room Door Card & Vital Signs */}
+                <div className="rounded border border-light-primary/30 bg-light-secondary-container/30 p-gutter-sm flex flex-col gap-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-label text-[11px] text-light-primary uppercase tracking-wider">
+                      Australian Clinic Room · {phase === 'reading' ? '2-Min Door Reading Card' : 'Live In-Room Assessment'}
+                    </span>
+                    <span className="font-mono text-[11px] text-light-on-surface">
+                      {station.category ?? 'Clinical Assessment'}
+                    </span>
+                  </div>
+                  <p className="font-mono text-[12px] text-light-on-surface bg-light-surface-container-lowest/80 px-2.5 py-1 rounded border border-light-outline-variant">
+                    Vitals: {station.vitals ?? 'HR 80 · BP 126/78 · RR 16 · SpO2 98% RA · Temp 36.7°C'}
+                  </p>
+                  {station.doorInstructions && phase === 'reading' && (
+                    <p className="font-body text-[12px] text-light-on-surface-variant">
+                      {station.doorInstructions}
+                    </p>
+                  )}
+                </div>
+
                 <p className="font-body text-body-md text-light-on-surface text-pretty">
                   {station.brief}
                 </p>
@@ -884,7 +930,7 @@ export function OsceView({
                         </span>
                       </div>
                       <p className="font-body text-body-sm text-light-on-surface-variant">
-                        Use this structured sheet when practising live with a study partner or mentor.
+                        Use this structured sheet when practicing live with a study partner or mentor.
                       </p>
                       <ul className="flex flex-col gap-2">
                         {DEFAULT_PEER_CHECKS.map((item, idx) => {
@@ -909,6 +955,114 @@ export function OsceView({
                           );
                         })}
                       </ul>
+                    </div>
+                  )}
+
+                  {/* AI Examiner Viva Checkpoint & Rubric Grading Engine */}
+                  <div className="pt-gutter-sm border-t border-light-outline-variant flex flex-col gap-2">
+                    <span className="font-label text-label-sm text-light-primary">
+                      AI Examiner Viva Checkpoint &amp; Pass/Fail Grading
+                    </span>
+                    <ul className="pl-4 list-disc font-body text-[12px] text-light-on-surface-variant">
+                      {(station.vivaPrompts ?? ['State your provisional diagnosis and urgent red flags.', 'Outline your safe Australian management plan.']).map((vp) => (
+                        <li key={vp}>{vp}</li>
+                      ))}
+                    </ul>
+                    <textarea
+                      rows={3}
+                      value={vivaAnswer}
+                      onChange={(e) => setVivaAnswer(e.target.value)}
+                      placeholder="Type (or dictate via mic) your provisional diagnosis, red flags & Australian management plan..."
+                      className="w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest font-body text-body-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const text = `${vivaAnswer} ${messages.filter((m) => m.role === 'candidate').map((m) => m.text).join(' ')}`.toLowerCase();
+                        const hasWords = text.trim().length > 12;
+                        const approach = Math.min(7, 3 + (messages.filter((m) => m.role === 'candidate').length >= 2 ? 2 : 0) + (hasWords ? 1 : 0));
+                        const communication = Math.min(7, 3 + (text.includes('sorry') || text.includes('understand') || text.includes('worried') || text.includes('explain') ? 2 : 1) + (hasWords ? 1 : 0));
+                        const diagnosis = Math.min(7, 3 + (station.title.toLowerCase().split(/\W+/).some((w) => w.length > 4 && text.includes(w)) ? 2 : 0) + (checkedCount > 0 ? 1 : 0));
+                        const safety = Math.min(7, 2 + (text.includes('red flag') || text.includes('urgent') || text.includes('emergency') || text.includes('safety') || text.includes('000') || text.includes('ed') ? 3 : 1));
+                        const management = Math.min(7, 3 + (text.includes('plan') || text.includes('refer') || text.includes('follow') || text.includes('etg') || text.includes('adrenaline') || text.includes('antibiotic') || text.includes('ecg') ? 2 : 1));
+                        const avg = Math.round((approach + communication + diagnosis + safety + management) / 5);
+                        setVivaFeedback({
+                          scoreOutOf7: avg,
+                          passed: avg >= 4,
+                          approach,
+                          communication,
+                          diagnosis,
+                          safety,
+                          management,
+                          missedErrors: station.commonErrors ?? ['Ensure explicit red-flag safety-netting & follow-up timeline.'],
+                        });
+                      }}
+                      className="w-fit px-3.5 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm"
+                    >
+                      Grade My Performance
+                    </button>
+
+                    {vivaFeedback && (
+                      <div className="rounded border border-light-outline-variant bg-light-surface-container-lowest p-3 flex flex-col gap-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className={`font-label text-label-sm ${vivaFeedback.passed ? 'text-light-primary' : 'text-light-error'}`}>
+                            {vivaFeedback.passed ? 'PASS' : 'NEEDS REVIEW'} · {vivaFeedback.scoreOutOf7}/7 Global Estimate
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 font-mono text-[11px]">
+                          <span className="p-1.5 rounded bg-light-surface-container-low">Approach: {vivaFeedback.approach}/7</span>
+                          <span className="p-1.5 rounded bg-light-surface-container-low">Comm: {vivaFeedback.communication}/7</span>
+                          <span className="p-1.5 rounded bg-light-surface-container-low">Dx: {vivaFeedback.diagnosis}/7</span>
+                          <span className="p-1.5 rounded bg-light-surface-container-low">Safety: {vivaFeedback.safety}/7</span>
+                          <span className="p-1.5 rounded bg-light-surface-container-low">Mgmt: {vivaFeedback.management}/7</span>
+                        </div>
+                        <p className="font-body text-[12px] text-light-on-surface-variant">
+                          <strong>Watch out for:</strong> {vivaFeedback.missedErrors.join(' · ')}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Station AI Video Debrief Player */}
+                  <div className="pt-gutter-sm border-t border-light-outline-variant flex flex-col gap-2">
+                    <span className="font-label text-label-sm text-light-primary">
+                      AI Video Debrief (Offline Downloadable)
+                    </span>
+                    <VideoExplainerPlayer
+                      videoId={`vid-osce-${station.id}`}
+                      title={`Station ${station.stationNumber}: ${station.title}`}
+                      subject={station.discipline ?? 'Medicine'}
+                      sourceType="osce"
+                      sourceId={station.id}
+                      chapters={buildOsceExplainerChapters(station)}
+                      defaultCaptions={captionsOn}
+                      onSaveCustomNote={onSaveCustomNote}
+                    />
+                  </div>
+
+                  {onSaveCustomNote && (
+                    <div className="pt-gutter-xs flex flex-col gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowStationNote((o) => !o)}
+                        className="w-fit font-label text-label-sm text-light-secondary hover:underline"
+                      >
+                        {showStationNote ? 'Hide Station Note Editor' : '+ Add Station Note to Revision Vault'}
+                      </button>
+                      {showStationNote && (
+                        <NoteEditor
+                          initialTitle={`OSCE Station ${station.stationNumber}: ${station.patientName}`}
+                          initialSubject={station.discipline ?? 'Medicine'}
+                          initialTags={['osce', (station.category ?? 'clinical').toLowerCase()]}
+                          sourceType="osce"
+                          sourceId={station.id}
+                          onSave={(draft) => {
+                            onSaveCustomNote(draft);
+                            setShowStationNote(false);
+                          }}
+                          onCancel={() => setShowStationNote(false)}
+                        />
+                      )}
                     </div>
                   )}
                 </article>

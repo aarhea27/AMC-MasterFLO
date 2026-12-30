@@ -1,6 +1,7 @@
 import type { User } from 'firebase/auth';
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -12,7 +13,18 @@ import {
   where,
   type Timestamp,
 } from 'firebase/firestore';
-import type { AccountProgress, McqQuestion, OptionLetter, QuestionPattern } from '../types';
+import type {
+  AccountProgress,
+  CustomNote,
+  FeedbackReport,
+  FlashcardItem,
+  McqQuestion,
+  MistakeNote,
+  MockHistoryEntry,
+  OptionLetter,
+  QuestionPattern,
+  TutorMessage,
+} from '../types';
 import { db, handleFirestoreError, OperationType } from './firebase';
 import { createEmptyAccount } from './storage';
 
@@ -29,6 +41,8 @@ const VALID_PATTERNS: QuestionPattern[] = [
 ];
 
 const OPTION_LETTERS: OptionLetter[] = ['A', 'B', 'C', 'D', 'E'];
+const ANSWER_SHARD_SIZE = 500;
+const MAX_ANSWER_SHARDS = 14; // up to 7,000+ answered MCQs synced cleanly without hitting 1 MB doc cap
 
 function safeId(raw: string, fallback = 'item'): string {
   const cleaned = raw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
@@ -55,8 +69,21 @@ function sanitizeMap<T>(raw: Record<string, T> | undefined, maxKeys: number): Re
   return out;
 }
 
+function sortEntriesLatestFirst(
+  answeredMap: AccountProgress['answeredMap'] | undefined
+): Array<[string, AccountProgress['answeredMap'][string]]> {
+  return Object.entries(answeredMap ?? {}).sort((a, b) =>
+    (b[1]?.answeredAt ?? '').localeCompare(a[1]?.answeredAt ?? '')
+  );
+}
+
 function buildProgressFields(user: User, acct: AccountProgress) {
   const displayName = clampStr(user.displayName ?? '', 120);
+  const topAnswers: AccountProgress['answeredMap'] = {};
+  for (const [k, v] of sortEntriesLatestFirst(acct.answeredMap).slice(0, ANSWER_SHARD_SIZE)) {
+    topAnswers[k] = v;
+  }
+
   const base = {
     email: clampStr(user.email ?? '', 254),
     xp: clampNum(acct.xp, 10000000),
@@ -68,19 +95,76 @@ function buildProgressFields(user: User, acct: AccountProgress) {
     completedDays: (Array.isArray(acct.completedDays) ? acct.completedDays : [])
       .filter((d) => typeof d === 'number' && Number.isFinite(d))
       .slice(0, 7),
-    answeredMap: sanitizeMap(acct.answeredMap, 500),
+    answeredMap: topAnswers,
     flaggedIds: (Array.isArray(acct.flaggedIds) ? acct.flaggedIds : [])
       .map((id) => safeId(String(id)))
-      .slice(0, 200),
-    srsQueue: (Array.isArray(acct.srsQueue) ? acct.srsQueue : []).slice(0, 200),
+      .slice(0, 500),
+    srsQueue: (Array.isArray(acct.srsQueue) ? acct.srsQueue : []).slice(0, 500),
     reviewedCards: clampNum(acct.reviewedCards, 1000000),
     completedStationIds: (Array.isArray(acct.completedStationIds) ? acct.completedStationIds : [])
       .map((id) => safeId(String(id)))
-      .slice(0, 50),
+      .slice(0, 150),
     topicStats: sanitizeMap(acct.topicStats, 100),
     bookCompleted: sanitizeMap(acct.bookCompleted, 30),
   };
   return displayName ? { ...base, displayName } : base;
+}
+
+async function saveStudyRecord(
+  uid: string,
+  recordId: string,
+  payloadJson: unknown
+): Promise<void> {
+  const safeKey = safeId(recordId);
+  const path = `users/${uid}/studyRecords/${safeKey}`;
+  const serialized = JSON.stringify(payloadJson ?? {});
+  // Respect Firestore 1 MiB document size ceiling cleanly
+  if (serialized.length > 900_000) return;
+  try {
+    await setDoc(doc(db, 'users', uid, 'studyRecords', safeKey), {
+      ownerId: uid,
+      recordKey: safeKey,
+      payloadJson: serialized,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+async function syncExtendedUserRecords(uid: string, acct: AccountProgress): Promise<void> {
+  await Promise.all([
+    saveStudyRecord(uid, 'vault', {
+      notesMap: acct.notesMap ?? {},
+      customNotes: (acct.customNotes ?? []).slice(-300),
+      mistakeNotes: (acct.mistakeNotes ?? []).slice(-300),
+      encryptedNotesVault: acct.encryptedNotesVault ?? null,
+      hasE2EKey: Boolean(acct.hasE2EKey),
+    }),
+    saveStudyRecord(uid, 'history', {
+      personalFlashcards: (acct.personalFlashcards ?? []).slice(-400),
+      mockHistory: (acct.mockHistory ?? []).slice(-100),
+      feedbackReports: (acct.feedbackReports ?? []).slice(-100),
+      tutorHistory: (acct.tutorHistory ?? []).slice(-100),
+      stationRatings: sanitizeMap(acct.stationRatings, 150),
+    }),
+    saveStudyRecord(uid, 'settings', {
+      onboarding: acct.onboarding,
+      preferences: acct.preferences,
+      timetable: acct.timetable ?? null,
+    }),
+  ]);
+
+  // Shard overflow answers beyond the first 500 so all 6,208+ answers sync without truncation
+  const overflow = sortEntriesLatestFirst(acct.answeredMap).slice(ANSWER_SHARD_SIZE);
+  const shardCount = Math.min(MAX_ANSWER_SHARDS, Math.ceil(overflow.length / ANSWER_SHARD_SIZE));
+  for (let i = 0; i < shardCount; i++) {
+    const chunk: AccountProgress['answeredMap'] = {};
+    for (const [k, v] of overflow.slice(i * ANSWER_SHARD_SIZE, (i + 1) * ANSWER_SHARD_SIZE)) {
+      chunk[k] = v;
+    }
+    await saveStudyRecord(uid, `answers_${i}`, chunk);
+  }
 }
 
 export interface CloudUserData {
@@ -180,6 +264,81 @@ export async function loadCloudUserData(uid: string): Promise<CloudUserData> {
     } catch (error) {
       handleFirestoreError(error, OperationType.LIST, genPath);
     }
+
+    // Load sharded extended records (vault, notes, history, prefs, overflow answers)
+    try {
+      const recQuery = query(
+        collection(db, 'users', uid, 'studyRecords'),
+        where('ownerId', '==', uid),
+        limit(20)
+      );
+      const recSnap = await getDocs(recQuery);
+      recSnap.forEach((docSnap) => {
+        const data = docSnap.data() as { recordKey?: string; payloadJson?: string };
+        if (typeof data.payloadJson !== 'string') return;
+        let parsed: Record<string, unknown>;
+        try {
+          parsed = JSON.parse(data.payloadJson) as Record<string, unknown>;
+        } catch {
+          return;
+        }
+        const key = data.recordKey || docSnap.id;
+        if (key === 'vault') {
+          if (parsed.notesMap && typeof parsed.notesMap === 'object') {
+            progress.notesMap = parsed.notesMap as AccountProgress['notesMap'];
+          }
+          if (Array.isArray(parsed.customNotes)) {
+            progress.customNotes = parsed.customNotes as CustomNote[];
+          }
+          if (Array.isArray(parsed.mistakeNotes)) {
+            progress.mistakeNotes = parsed.mistakeNotes as MistakeNote[];
+          }
+          if (parsed.encryptedNotesVault && typeof parsed.encryptedNotesVault === 'object') {
+            progress.encryptedNotesVault = parsed.encryptedNotesVault as AccountProgress['encryptedNotesVault'];
+          }
+          progress.hasE2EKey = Boolean(parsed.hasE2EKey);
+        } else if (key === 'history') {
+          if (Array.isArray(parsed.personalFlashcards)) {
+            progress.personalFlashcards = parsed.personalFlashcards as FlashcardItem[];
+          }
+          if (Array.isArray(parsed.mockHistory)) {
+            progress.mockHistory = parsed.mockHistory as MockHistoryEntry[];
+          }
+          if (Array.isArray(parsed.feedbackReports)) {
+            progress.feedbackReports = parsed.feedbackReports as FeedbackReport[];
+          }
+          if (Array.isArray(parsed.tutorHistory)) {
+            progress.tutorHistory = parsed.tutorHistory as TutorMessage[];
+          }
+          if (parsed.stationRatings && typeof parsed.stationRatings === 'object') {
+            progress.stationRatings = parsed.stationRatings as AccountProgress['stationRatings'];
+          }
+        } else if (key === 'settings') {
+          if (parsed.onboarding && typeof parsed.onboarding === 'object') {
+            progress.onboarding = {
+              ...progress.onboarding,
+              ...(parsed.onboarding as AccountProgress['onboarding']),
+            };
+          }
+          if (parsed.preferences && typeof parsed.preferences === 'object') {
+            progress.preferences = {
+              ...progress.preferences,
+              ...(parsed.preferences as AccountProgress['preferences']),
+            };
+          }
+          if (parsed.timetable && typeof parsed.timetable === 'object') {
+            progress.timetable = parsed.timetable as AccountProgress['timetable'];
+          }
+        } else if (key.startsWith('answers_')) {
+          progress.answeredMap = {
+            ...(parsed as AccountProgress['answeredMap']),
+            ...progress.answeredMap,
+          };
+        }
+      });
+    } catch {
+      // Gracefully keep primary progress if extended records aren't yet created
+    }
   }
 
   return { exists, progress, createdAt };
@@ -198,6 +357,7 @@ export async function createCloudUserProgress(
       updatedAt: serverTimestamp(),
     };
     await setDoc(doc(db, 'users', user.uid), payload);
+    await syncExtendedUserRecords(user.uid, acct);
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }
@@ -214,8 +374,33 @@ export async function updateCloudUserProgress(
       updatedAt: serverTimestamp(),
     };
     await updateDoc(doc(db, 'users', user.uid), payload);
+    await syncExtendedUserRecords(user.uid, acct);
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteCloudUserData(uid: string): Promise<void> {
+  try {
+    const recSnap = await getDocs(
+      query(collection(db, 'users', uid, 'studyRecords'), where('ownerId', '==', uid), limit(20))
+    );
+    await Promise.all(recSnap.docs.map((d) => deleteDoc(d.ref)));
+  } catch {
+    // ignore missing subcollection
+  }
+  try {
+    const genSnap = await getDocs(
+      query(collection(db, 'users', uid, 'generatedQuestions'), where('ownerId', '==', uid), limit(100))
+    );
+    await Promise.all(genSnap.docs.map((d) => deleteDoc(d.ref)));
+  } catch {
+    // ignore missing subcollection
+  }
+  try {
+    await deleteDoc(doc(db, 'users', uid));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `users/${uid}`);
   }
 }
 
@@ -263,30 +448,48 @@ export async function saveCloudGeneratedQuestion(
   }
 }
 
+function mergeById<T extends { id: string }>(cloudItems: T[] = [], localItems: T[] = [], maxItems = 300): T[] {
+  const map = new Map<string, T>();
+  for (const item of cloudItems) {
+    if (item?.id) map.set(item.id, item);
+  }
+  for (const item of localItems) {
+    if (item?.id) map.set(item.id, item);
+  }
+  return Array.from(map.values()).slice(-maxItems);
+}
+
 /**
  * Merges local browser progress with cloud progress non-destructively so
- * existing study activity is retained when signing into an email account.
+ * records created on both devices are unioned rather than dropped.
  */
 export function mergeAccountProgress(
   local: AccountProgress,
   cloud: AccountProgress
 ): AccountProgress {
-  const mergedAnswered = { ...local.answeredMap, ...cloud.answeredMap };
-  const mergedFlags = Array.from(new Set([...(local.flaggedIds ?? []), ...(cloud.flaggedIds ?? [])])).slice(0, 200);
+  const mergedAnswered = { ...cloud.answeredMap, ...local.answeredMap };
+  for (const [qid, cVal] of Object.entries(cloud.answeredMap ?? {})) {
+    const lVal = local.answeredMap?.[qid];
+    if (lVal && (cVal.answeredAt ?? '') > (lVal.answeredAt ?? '')) {
+      mergedAnswered[qid] = cVal;
+    }
+  }
+
+  const mergedFlags = Array.from(new Set([...(cloud.flaggedIds ?? []), ...(local.flaggedIds ?? [])])).slice(0, 500);
   const mergedStations = Array.from(
-    new Set([...(local.completedStationIds ?? []), ...(cloud.completedStationIds ?? [])])
-  ).slice(0, 50);
+    new Set([...(cloud.completedStationIds ?? []), ...(local.completedStationIds ?? [])])
+  ).slice(0, 150);
   const mergedDays = Array.from(
-    new Set([...(local.completedDays ?? []), ...(cloud.completedDays ?? [])])
+    new Set([...(cloud.completedDays ?? []), ...(local.completedDays ?? [])])
   ).slice(0, 7);
 
   const srsById = new Map<string, AccountProgress['srsQueue'][number]>();
-  for (const item of [...(local.srsQueue ?? []), ...(cloud.srsQueue ?? [])]) {
+  for (const item of [...(cloud.srsQueue ?? []), ...(local.srsQueue ?? [])]) {
     srsById.set(item.itemId, item);
   }
 
   const genById = new Map<string, McqQuestion>();
-  for (const q of [...(local.generatedQuestions ?? []), ...(cloud.generatedQuestions ?? [])]) {
+  for (const q of [...(cloud.generatedQuestions ?? []), ...(local.generatedQuestions ?? [])]) {
     genById.set(q.id, q);
   }
 
@@ -312,6 +515,13 @@ export function mergeAccountProgress(
       ? (cloud.lastGoalDate ?? null)
       : (local.lastGoalDate ?? null);
 
+  const cloudVaultTs = cloud.encryptedNotesVault?.updatedAt ?? '';
+  const localVaultTs = local.encryptedNotesVault?.updatedAt ?? '';
+  const latestVault =
+    cloudVaultTs >= localVaultTs
+      ? (cloud.encryptedNotesVault ?? local.encryptedNotesVault ?? null)
+      : (local.encryptedNotesVault ?? cloud.encryptedNotesVault ?? null);
+
   return {
     ...createEmptyAccount(),
     xp: Math.max(local.xp, cloud.xp),
@@ -328,21 +538,24 @@ export function mergeAccountProgress(
     completedDays: mergedDays,
     answeredMap: mergedAnswered,
     flaggedIds: mergedFlags,
-    srsQueue: Array.from(srsById.values()).slice(0, 200),
+    srsQueue: Array.from(srsById.values()).slice(0, 500),
     reviewedCards: Math.max(local.reviewedCards, cloud.reviewedCards),
     completedStationIds: mergedStations,
     topicStats: mergedTopicStats,
     bookCompleted: mergedBookCompleted,
     generatedQuestions: Array.from(genById.values()).slice(-100),
     notesMap: { ...(cloud.notesMap ?? {}), ...(local.notesMap ?? {}) },
-    personalFlashcards: local.personalFlashcards?.length ? local.personalFlashcards : cloud.personalFlashcards ?? [],
-    mockHistory: local.mockHistory?.length ? local.mockHistory : cloud.mockHistory ?? [],
-    feedbackReports: local.feedbackReports?.length ? local.feedbackReports : cloud.feedbackReports ?? [],
-    tutorHistory: local.tutorHistory?.length ? local.tutorHistory : cloud.tutorHistory ?? [],
+    customNotes: mergeById(cloud.customNotes ?? [], local.customNotes ?? [], 300),
+    mistakeNotes: mergeById(cloud.mistakeNotes ?? [], local.mistakeNotes ?? [], 300),
+    personalFlashcards: mergeById(cloud.personalFlashcards ?? [], local.personalFlashcards ?? [], 400),
+    mockHistory: mergeById(cloud.mockHistory ?? [], local.mockHistory ?? [], 100),
+    feedbackReports: mergeById(cloud.feedbackReports ?? [], local.feedbackReports ?? [], 100),
+    tutorHistory: mergeById(cloud.tutorHistory ?? [], local.tutorHistory ?? [], 100),
     stationRatings: { ...(cloud.stationRatings ?? {}), ...(local.stationRatings ?? {}) },
     onboarding: local.onboarding?.completed ? local.onboarding : cloud.onboarding ?? local.onboarding,
     preferences: local.preferences ?? cloud.preferences,
-    encryptedNotesVault: local.encryptedNotesVault ?? cloud.encryptedNotesVault ?? null,
+    encryptedNotesVault: latestVault,
     hasE2EKey: Boolean(local.hasE2EKey || cloud.hasE2EKey),
+    timetable: local.timetable ?? cloud.timetable ?? null,
   };
 }

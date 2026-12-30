@@ -109,6 +109,7 @@ service cloud.firestore {
         && isValidId(data.ownerId)
         && data.ownerId == request.auth.uid
         && isBoundedString(data.email, 254)
+        && (request.auth.token.email == null || data.email.lower() == request.auth.token.email.lower())
         && (!('displayName' in data) || isBoundedString(data.displayName, 120))
         && isNonNegNumber(data.xp, 10000000)
         && isNonNegNumber(data.todayXp, 100000)
@@ -118,10 +119,10 @@ service cloud.firestore {
         && (!('lastGoalDate' in data) || isBoundedString(data.lastGoalDate, 20))
         && isValidNumberList(data.completedDays, 7)
         && data.answeredMap is map && data.answeredMap.size() <= 500
-        && isValidStringList(data.flaggedIds, 200)
-        && isValidMapList(data.srsQueue, 200)
+        && isValidStringList(data.flaggedIds, 500)
+        && isValidMapList(data.srsQueue, 500)
         && isNonNegNumber(data.reviewedCards, 1000000)
-        && isValidStringList(data.completedStationIds, 50)
+        && isValidStringList(data.completedStationIds, 150)
         && data.topicStats is map && data.topicStats.size() <= 100
         && data.bookCompleted is map && data.bookCompleted.size() <= 30
         && data.createdAt is timestamp
@@ -254,6 +255,58 @@ service cloud.firestore {
           && isOwner(userId)
           && isValidId(userId)
           && isValidId(questionId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+      }
+
+      // ---- Subcollection: /users/{userId}/studyRecords/{recordKey} ----
+      // Stores sharded notes, E2E vault ciphertext, mock/tutor history, preferences, and overflow answers.
+      match /studyRecords/{recordKey} {
+        function isValidStudyRecord(data, key) {
+          let allowed = ['ownerId', 'recordKey', 'payloadJson', 'updatedAt'];
+          return data.keys().hasAll(allowed)
+            && data.keys().hasOnly(allowed)
+            && isValidId(data.ownerId)
+            && data.ownerId == request.auth.uid
+            && isValidId(data.recordKey)
+            && data.recordKey == key
+            && data.recordKey.size() <= 64
+            && data.payloadJson is string
+            && data.payloadJson.size() <= 920000
+            && data.updatedAt is timestamp;
+        }
+
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(recordKey)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+
+        allow list: if isOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerified()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(recordKey)
+          && isValidStudyRecord(incoming(), recordKey)
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+
+        allow update: if isVerified()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(recordKey)
+          && isValidStudyRecord(incoming(), recordKey)
+          && incoming().ownerId == existing().ownerId
+          && incoming().recordKey == existing().recordKey
+          && incoming().updatedAt == request.time;
+
+        allow delete: if isVerified()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(recordKey)
           && exists(/databases/$(database)/documents/users/$(userId))
           && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
       }

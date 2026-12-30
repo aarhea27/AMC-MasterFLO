@@ -444,7 +444,7 @@ export function enrichAllQuestions(questions: McqQuestion[]): EnrichedMcqQuestio
         },
       ],
       video: q.video ?? {
-        status: 'coming_soon',
+        status: 'available',
         durationSec: 90,
         transcript: `${extractFirstSentence(q.stem)}\n\nReasoning: ${q.rationaleBody}\n\nCorrect (${q.correctOption}): ${correctOptText}.\n\nTop traps: (1) ${trapA} (2) ${trapB}`,
         captionsEnabled: true,

@@ -43,7 +43,14 @@ export function generateRecoveryPhrase(): string {
   return Array.from(randomBuf, (n) => WORD_LIST[n % WORD_LIST.length]).join(' ');
 }
 
-async function deriveAesKey(passphrase: string, salt: Uint8Array): Promise<CryptoKey> {
+const DEFAULT_PBKDF2_ITERATIONS = 600_000;
+const LEGACY_PBKDF2_ITERATIONS = 150_000;
+
+async function deriveAesKey(
+  passphrase: string,
+  salt: Uint8Array,
+  iterations: number = DEFAULT_PBKDF2_ITERATIONS
+): Promise<CryptoKey> {
   const keyMaterial = await crypto.subtle.importKey(
     'raw',
     encoder.encode(passphrase.trim()),
@@ -56,7 +63,7 @@ async function deriveAesKey(passphrase: string, salt: Uint8Array): Promise<Crypt
     {
       name: 'PBKDF2',
       salt: salt as BufferSource,
-      iterations: 150000,
+      iterations,
       hash: 'SHA-256',
     },
     keyMaterial,
@@ -79,7 +86,7 @@ export async function encryptStudyVault(
   crypto.getRandomValues(salt);
   crypto.getRandomValues(iv);
 
-  const key = await deriveAesKey(passphrase, salt);
+  const key = await deriveAesKey(passphrase, salt, DEFAULT_PBKDF2_ITERATIONS);
   const plaintext = encoder.encode(JSON.stringify(payload));
   const encrypted = await crypto.subtle.encrypt(
     { name: 'AES-GCM', iv: iv as BufferSource },
@@ -106,13 +113,24 @@ export async function decryptStudyVault<T>(
   const iv = base64ToBytes(record.iv);
   const cipherBytes = base64ToBytes(record.ciphertext);
 
-  const key = await deriveAesKey(passphrase, salt);
-  const decrypted = await crypto.subtle.decrypt(
-    { name: 'AES-GCM', iv: iv as BufferSource },
-    key,
-    cipherBytes as BufferSource
-  );
-  return JSON.parse(decoder.decode(decrypted)) as T;
+  try {
+    const key = await deriveAesKey(passphrase, salt, DEFAULT_PBKDF2_ITERATIONS);
+    const decrypted = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: iv as BufferSource },
+      key,
+      cipherBytes as BufferSource
+    );
+    return JSON.parse(decoder.decode(decrypted)) as T;
+  } catch {
+    // Support older vaults created prior to the 600,000-iteration upgrade
+    const legacyKey = await deriveAesKey(passphrase, salt, LEGACY_PBKDF2_ITERATIONS);
+    const decrypted = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: iv as BufferSource },
+      legacyKey,
+      cipherBytes as BufferSource
+    );
+    return JSON.parse(decoder.decode(decrypted)) as T;
+  }
 }
 
 /** Self-test confirming server-stored ciphertext cannot be read without the key. */
